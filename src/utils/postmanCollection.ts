@@ -6,6 +6,7 @@ export function buildPostmanCollection(baseUrl: string) {
     options?: {
       body?: unknown;
       query?: Array<{ key: string; value: string }>;
+      variables?: Array<{ key: string; value: string; description?: string }>;
       authHeaders?: boolean;
     }
   ) => {
@@ -30,6 +31,7 @@ export function buildPostmanCollection(baseUrl: string) {
           host: ['{{baseUrl}}'],
           path: pathParts,
           ...(options?.query ? { query: options.query } : {}),
+          ...(options?.variables ? { variable: options.variables } : {}),
         },
         ...(options?.body !== undefined
           ? {
@@ -47,7 +49,7 @@ export function buildPostmanCollection(baseUrl: string) {
     info: {
       name: 'JSSP Control — Backend REST API (Supabase PostgreSQL)',
       description:
-        'Colección completa para probar todos los endpoints del backend Node.js + Express basado en estructura.sql (Asistencia QR, Actas Art. 33, Metas de Venta, Comisiones Art. 22, Reportes PDF y Emails).',
+        'Colección completa para probar todos los endpoints del backend Node.js + Express basado en estructura.sql (Asistencia QR, Actas Art. 33, Metas de Venta, Comisiones Art. 22, Reportes PDF y Emails). En los endpoints con :id o :codigo puedes editar el valor en la pestaña Params → Path Variables de Postman.',
       schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
     },
     variable: [
@@ -78,8 +80,12 @@ export function buildPostmanCollection(baseUrl: string) {
         name: '03. Sucursales (Ferretería y Bodega)',
         item: [
           reqItem('Listar Sucursales', 'GET', ['api', 'sucursales']),
-          reqItem('Obtener Sucursal por ID', 'GET', ['api', 'sucursales', '1']),
-          reqItem('Resumen de Personal por Sucursal', 'GET', ['api', 'sucursales', '1', 'resumen']),
+          reqItem('Obtener Sucursal por ID', 'GET', ['api', 'sucursales', ':id'], {
+            variables: [{ key: 'id', value: '1', description: 'ID numérico de la sucursal' }],
+          }),
+          reqItem('Resumen de Personal por Sucursal', 'GET', ['api', 'sucursales', ':id', 'resumen'], {
+            variables: [{ key: 'id', value: '1', description: 'ID numérico de la sucursal' }],
+          }),
           reqItem('Crear Sucursal (Bodega / Tienda)', 'POST', ['api', 'sucursales'], {
             body: {
               nombre_sucursal: 'Bodega Logística Norte',
@@ -87,10 +93,13 @@ export function buildPostmanCollection(baseUrl: string) {
               dirección_sucursal: 'Ruta 5 Sur Km 254, Talca',
             },
           }),
-          reqItem('Actualizar Sucursal', 'PUT', ['api', 'sucursales', '1'], {
+          reqItem('Actualizar Sucursal por ID', 'PUT', ['api', 'sucursales', ':id'], {
+            variables: [{ key: 'id', value: '1', description: 'ID numérico de la sucursal a editar' }],
             body: { tipo_sucursal: 'Ferretería / Tienda' },
           }),
-          reqItem('Eliminar Sucursal', 'DELETE', ['api', 'sucursales', '2']),
+          reqItem('Eliminar Sucursal por ID', 'DELETE', ['api', 'sucursales', ':id'], {
+            variables: [{ key: 'id', value: '2', description: 'ID numérico de la sucursal a eliminar' }],
+          }),
         ],
       },
       {
@@ -100,7 +109,9 @@ export function buildPostmanCollection(baseUrl: string) {
           reqItem('Filtrar Trabajadores Presenciales', 'GET', ['api', 'trabajadores'], {
             query: [{ key: 'modalidad', value: 'PRESENCIAL' }],
           }),
-          reqItem('Obtener Trabajador por ID', 'GET', ['api', 'trabajadores', 'TRAB001']),
+          reqItem('Obtener Trabajador por ID', 'GET', ['api', 'trabajadores', ':id'], {
+            variables: [{ key: 'id', value: 'TRAB001', description: 'ID del trabajador (ej: TRAB001, VEND001)' }],
+          }),
           reqItem('Crear Encargado de Bodega / Tienda (Presencial)', 'POST', ['api', 'trabajadores'], {
             body: {
               id_trabajador: 'TRAB002',
@@ -129,22 +140,28 @@ export function buildPostmanCollection(baseUrl: string) {
               zona_cobertura: 'Zona Terreno Sur',
             },
           }),
-          reqItem('Actualizar Trabajador', 'PUT', ['api', 'trabajadores', 'TRAB002'], {
+          reqItem('Actualizar Trabajador por ID', 'PUT', ['api', 'trabajadores', ':id'], {
+            variables: [{ key: 'id', value: 'TRAB002', description: 'ID del trabajador a actualizar' }],
             body: {
               sueldo_base_trabajador: 980000,
               turno_asignado: '08:30 - 17:30',
             },
           }),
-          reqItem('Eliminar Trabajador', 'DELETE', ['api', 'trabajadores', 'TRAB002']),
+          reqItem('Eliminar Trabajador por ID', 'DELETE', ['api', 'trabajadores', ':id'], {
+            variables: [{ key: 'id', value: 'TRAB002', description: 'ID del trabajador a eliminar' }],
+          }),
         ],
       },
       {
         name: '05. Asistencia QR, Inasistencias y Actas',
         item: [
-          reqItem('Generar Credencial QR (JSON + DataURL)', 'GET', ['api', 'asistencia', 'qr', 'TRAB001'], {
+          reqItem('Generar Credencial QR (JSON + DataURL)', 'GET', ['api', 'asistencia', 'qr', ':id'], {
+            variables: [{ key: 'id', value: 'TRAB001', description: 'ID del trabajador presencial' }],
             query: [{ key: 'format', value: 'json' }],
           }),
-          reqItem('Descargar Credencial QR (PNG Binario)', 'GET', ['api', 'asistencia', 'qr', 'TRAB001']),
+          reqItem('Descargar Credencial QR (PNG Binario)', 'GET', ['api', 'asistencia', 'qr', ':id'], {
+            variables: [{ key: 'id', value: 'TRAB001', description: 'ID del trabajador presencial' }],
+          }),
           reqItem('Registrar Marca ENTRADA (QR)', 'POST', ['api', 'asistencia', 'marcar'], {
             body: {
               id_trabajador: 'TRAB001',
@@ -164,7 +181,8 @@ export function buildPostmanCollection(baseUrl: string) {
             query: [{ key: 'tolerancia', value: '5' }],
           }),
           reqItem('Acta Mensual Consolidada Admin (RPC + Inasistencias)', 'GET', ['api', 'actas', 'admin']),
-          reqItem('Firmar Acta Mensual', 'PATCH', ['api', 'actas', 'ACTA-2026-12-TRAB001', 'firmar'], {
+          reqItem('Firmar Acta Mensual', 'PATCH', ['api', 'actas', ':idActa', 'firmar'], {
+            variables: [{ key: 'idActa', value: 'ACTA-2026-12-TRAB001', description: 'ID del acta mensual' }],
             body: { estado_firma: 'FIRMADA' },
           }),
         ],
@@ -173,7 +191,9 @@ export function buildPostmanCollection(baseUrl: string) {
         name: '06. Productos, Metas, Ventas y Comisiones Art. 22',
         item: [
           reqItem('Listar Productos', 'GET', ['api', 'productos']),
-          reqItem('Obtener Producto por Código', 'GET', ['api', 'productos', '1001']),
+          reqItem('Obtener Producto por Código', 'GET', ['api', 'productos', ':codigo'], {
+            variables: [{ key: 'codigo', value: '1001', description: 'Código numérico del producto' }],
+          }),
           reqItem('Crear Producto con Comisión Propia', 'POST', ['api', 'productos'], {
             body: {
               nombre_producto: 'Esmeril Angular 4-1/2 Industrial',
@@ -181,14 +201,19 @@ export function buildPostmanCollection(baseUrl: string) {
               porcentaje_comision_producto: 7.5,
             },
           }),
-          reqItem('Actualizar Producto', 'PUT', ['api', 'productos', '1001'], {
+          reqItem('Actualizar Producto por Código', 'PUT', ['api', 'productos', ':codigo'], {
+            variables: [{ key: 'codigo', value: '1001', description: 'Código numérico del producto a editar' }],
             body: {
               porcentaje_comision_producto: 6.0,
             },
           }),
-          reqItem('Eliminar Producto', 'DELETE', ['api', 'productos', '1001']),
+          reqItem('Eliminar Producto por Código', 'DELETE', ['api', 'productos', ':codigo'], {
+            variables: [{ key: 'codigo', value: '1001', description: 'Código numérico del producto a eliminar' }],
+          }),
           reqItem('Listar Metas de Venta', 'GET', ['api', 'metas']),
-          reqItem('Obtener Meta de Venta por ID', 'GET', ['api', 'metas', '1']),
+          reqItem('Obtener Meta de Venta por ID', 'GET', ['api', 'metas', ':id'], {
+            variables: [{ key: 'id', value: '1', description: 'ID numérico de la meta' }],
+          }),
           reqItem('Crear Meta de Venta', 'POST', ['api', 'metas'], {
             body: {
               fecha_inicio: '2026-12-01',
@@ -196,14 +221,17 @@ export function buildPostmanCollection(baseUrl: string) {
               monto_objetivo: 10000000,
             },
           }),
-          reqItem('Actualizar Meta de Venta', 'PUT', ['api', 'metas', '1'], {
+          reqItem('Actualizar Meta de Venta por ID', 'PUT', ['api', 'metas', ':id'], {
+            variables: [{ key: 'id', value: '1', description: 'ID numérico de la meta a editar' }],
             body: {
               monto_objetivo: 12000000,
               estado: 'ACTIVA',
             },
           }),
           reqItem('Listar Ventas Registradas', 'GET', ['api', 'ventas']),
-          reqItem('Obtener Venta por Código', 'GET', ['api', 'ventas', '1']),
+          reqItem('Obtener Venta por Código', 'GET', ['api', 'ventas', ':codigo'], {
+            variables: [{ key: 'codigo', value: '1', description: 'Código numérico de la venta' }],
+          }),
           reqItem('Registrar Venta (Recalcula Meta y Comisión)', 'POST', ['api', 'ventas'], {
             body: {
               id_vendedor: 'VEND001',
@@ -214,8 +242,23 @@ export function buildPostmanCollection(baseUrl: string) {
               ],
             },
           }),
+          reqItem('Actualizar Venta por Código (Recalcula Meta y Comisión)', 'PUT', ['api', 'ventas', ':codigo'], {
+            variables: [{ key: 'codigo', value: '1', description: 'Código numérico de la venta a modificar' }],
+            body: {
+              id_vendedor: 'VEND001',
+              id_meta: 1,
+              items: [
+                { codigo_producto: 1001, cantidad: 3, precio_unitario: 145000 },
+              ],
+            },
+          }),
+          reqItem('Eliminar Venta por Código (Recalcula Meta)', 'DELETE', ['api', 'ventas', ':codigo'], {
+            variables: [{ key: 'codigo', value: '1', description: 'Código numérico de la venta a eliminar' }],
+          }),
           reqItem('Liquidación Global Comisiones Art. 22', 'GET', ['api', 'comisiones', 'art22']),
-          reqItem('Tracking Metas y Comisiones por Vendedor Art. 22', 'GET', ['api', 'comisiones', 'art22', 'VEND001']),
+          reqItem('Tracking Metas y Comisiones por Vendedor Art. 22', 'GET', ['api', 'comisiones', 'art22', ':id'], {
+            variables: [{ key: 'id', value: 'VEND001', description: 'ID del vendedor Art. 22' }],
+          }),
         ],
       },
       {
@@ -237,7 +280,9 @@ export function buildPostmanCollection(baseUrl: string) {
             },
           }),
           reqItem('Logs de Correos de Respaldo', 'GET', ['api', 'correos', 'logs']),
-          reqItem('Reenviar Comprobante por ID de Marca', 'POST', ['api', 'correos', 'reenviar', '1']),
+          reqItem('Reenviar Comprobante por ID de Marca', 'POST', ['api', 'correos', 'reenviar', ':idMarca'], {
+            variables: [{ key: 'idMarca', value: '1', description: 'ID numérico de la marca' }],
+          }),
         ],
       },
     ],

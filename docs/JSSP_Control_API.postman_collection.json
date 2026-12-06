@@ -1,0 +1,1267 @@
+{
+  "info": {
+    "name": "JSSP Control — Backend REST API (Supabase PostgreSQL)",
+    "description": "Colección completa para probar todos los endpoints del backend Node.js + Express basado en estructura.sql (Asistencia QR, Actas Art. 33, Metas de Venta, Comisiones Art. 22, Reportes PDF y Emails). En los endpoints con :id o :codigo puedes editar el valor en la pestaña Params → Path Variables de Postman.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "bearerToken",
+      "value": ""
+    },
+    {
+      "key": "apiKey",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Sistema & Realtime",
+      "item": [
+        {
+          "name": "Healthcheck & Estado DB",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Catálogo de Endpoints",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Script Complementario Supabase SQL",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/supabase/complement-sql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "supabase",
+                "complement-sql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Descargar Colección Postman",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/postman-collection",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "postman-collection"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Autenticación Supabase",
+      "item": [
+        {
+          "name": "Login (Email + Password Supabase Auth)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@empresa-jssp.cl\",\n  \"password\": \"PasswordSeguro123!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Perfil Usuario Autenticado",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Sucursales (Ferretería y Bodega)",
+      "item": [
+        {
+          "name": "Listar Sucursales",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sucursales",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sucursales"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Obtener Sucursal por ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sucursales/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sucursales",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico de la sucursal"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Resumen de Personal por Sucursal",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sucursales/:id/resumen",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sucursales",
+                ":id",
+                "resumen"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico de la sucursal"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear Sucursal (Bodega / Tienda)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sucursales",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sucursales"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre_sucursal\": \"Bodega Logística Norte\",\n  \"tipo_sucursal\": \"Bodega\",\n  \"dirección_sucursal\": \"Ruta 5 Sur Km 254, Talca\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Actualizar Sucursal por ID",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sucursales/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sucursales",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico de la sucursal a editar"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo_sucursal\": \"Ferretería / Tienda\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Eliminar Sucursal por ID",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sucursales/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sucursales",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "2",
+                  "description": "ID numérico de la sucursal a eliminar"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Trabajadores (Presenciales y Art. 22)",
+      "item": [
+        {
+          "name": "Listar Todos los Trabajadores",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trabajadores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trabajadores"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filtrar Trabajadores Presenciales",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trabajadores?modalidad=PRESENCIAL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trabajadores"
+              ],
+              "query": [
+                {
+                  "key": "modalidad",
+                  "value": "PRESENCIAL"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Obtener Trabajador por ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trabajadores/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trabajadores",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "TRAB001",
+                  "description": "ID del trabajador (ej: TRAB001, VEND001)"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear Encargado de Bodega / Tienda (Presencial)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/trabajadores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trabajadores"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_trabajador\": \"TRAB002\",\n  \"rut\": \"19.876.543-2\",\n  \"nombre_trabajador\": \"Javiera\",\n  \"apellido_trabajador\": \"Muñoz\",\n  \"email_trabajador\": \"javiera.munoz@ferreteria-jssp.cl\",\n  \"sueldo_base_trabajador\": 920000,\n  \"id_sucursal\": 2,\n  \"modalidad\": \"PRESENCIAL\",\n  \"rol\": \"Encargado de Bodega\",\n  \"turno_asignado\": \"08:00 - 17:00\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Crear Vendedor Terreno Art. 22",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/trabajadores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trabajadores"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_trabajador\": \"VEND002\",\n  \"rut\": \"17.445.882-K\",\n  \"nombre_trabajador\": \"Rodrigo\",\n  \"apellido_trabajador\": \"Paredes\",\n  \"email_trabajador\": \"rodrigo.paredes@ferreteria-jssp.cl\",\n  \"sueldo_base_trabajador\": 1100000,\n  \"id_sucursal\": 1,\n  \"modalidad\": \"ART22\",\n  \"es_articulo22\": true,\n  \"zona_cobertura\": \"Zona Terreno Sur\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Actualizar Trabajador por ID",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/trabajadores/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trabajadores",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "TRAB002",
+                  "description": "ID del trabajador a actualizar"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sueldo_base_trabajador\": 980000,\n  \"turno_asignado\": \"08:30 - 17:30\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Eliminar Trabajador por ID",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trabajadores/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trabajadores",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "TRAB002",
+                  "description": "ID del trabajador a eliminar"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Asistencia QR, Inasistencias y Actas",
+      "item": [
+        {
+          "name": "Generar Credencial QR (JSON + DataURL)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/asistencia/qr/:id?format=json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "asistencia",
+                "qr",
+                ":id"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "TRAB001",
+                  "description": "ID del trabajador presencial"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Descargar Credencial QR (PNG Binario)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/asistencia/qr/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "asistencia",
+                "qr",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "TRAB001",
+                  "description": "ID del trabajador presencial"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Registrar Marca ENTRADA (QR)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/asistencia/marcar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "asistencia",
+                "marcar"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_trabajador\": \"TRAB001\",\n  \"tipo_marca\": \"ENTRADA\",\n  \"metodo_biometrico\": \"QR\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Registrar Marca SALIDA (QR)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/asistencia/marcar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "asistencia",
+                "marcar"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_trabajador\": \"TRAB001\",\n  \"tipo_marca\": \"SALIDA\",\n  \"metodo_biometrico\": \"QR\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Listar Marcas de Asistencia",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/asistencia/marcas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "asistencia",
+                "marcas"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reporte Puntualidad + Días Asistidos y Faltados",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/asistencia/puntualidad?tolerancia=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "asistencia",
+                "puntualidad"
+              ],
+              "query": [
+                {
+                  "key": "tolerancia",
+                  "value": "5"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Acta Mensual Consolidada Admin (RPC + Inasistencias)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/actas/admin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "actas",
+                "admin"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Firmar Acta Mensual",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/actas/:idActa/firmar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "actas",
+                ":idActa",
+                "firmar"
+              ],
+              "variable": [
+                {
+                  "key": "idActa",
+                  "value": "ACTA-2026-12-TRAB001",
+                  "description": "ID del acta mensual"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado_firma\": \"FIRMADA\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. Productos, Metas, Ventas y Comisiones Art. 22",
+      "item": [
+        {
+          "name": "Listar Productos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/productos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "productos"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Obtener Producto por Código",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/productos/:codigo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "productos",
+                ":codigo"
+              ],
+              "variable": [
+                {
+                  "key": "codigo",
+                  "value": "1001",
+                  "description": "Código numérico del producto"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear Producto con Comisión Propia",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/productos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "productos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre_producto\": \"Esmeril Angular 4-1/2 Industrial\",\n  \"categoria_producto\": \"Herramientas Eléctricas\",\n  \"porcentaje_comision_producto\": 7.5\n}"
+            }
+          }
+        },
+        {
+          "name": "Actualizar Producto por Código",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/productos/:codigo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "productos",
+                ":codigo"
+              ],
+              "variable": [
+                {
+                  "key": "codigo",
+                  "value": "1001",
+                  "description": "Código numérico del producto a editar"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"porcentaje_comision_producto\": 6\n}"
+            }
+          }
+        },
+        {
+          "name": "Eliminar Producto por Código",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/productos/:codigo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "productos",
+                ":codigo"
+              ],
+              "variable": [
+                {
+                  "key": "codigo",
+                  "value": "1001",
+                  "description": "Código numérico del producto a eliminar"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar Metas de Venta",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/metas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "metas"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Obtener Meta de Venta por ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/metas/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "metas",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico de la meta"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear Meta de Venta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/metas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "metas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fecha_inicio\": \"2026-12-01\",\n  \"fecha_fin\": \"2026-12-31\",\n  \"monto_objetivo\": 10000000\n}"
+            }
+          }
+        },
+        {
+          "name": "Actualizar Meta de Venta por ID",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/metas/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "metas",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico de la meta a editar"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monto_objetivo\": 12000000,\n  \"estado\": \"ACTIVA\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Listar Ventas Registradas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ventas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ventas"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Obtener Venta por Código",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ventas/:codigo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                ":codigo"
+              ],
+              "variable": [
+                {
+                  "key": "codigo",
+                  "value": "1",
+                  "description": "Código numérico de la venta"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Registrar Venta (Recalcula Meta y Comisión)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ventas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ventas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_vendedor\": \"VEND001\",\n  \"id_meta\": 1,\n  \"items\": [\n    {\n      \"codigo_producto\": 1001,\n      \"cantidad\": 2,\n      \"precio_unitario\": 145000\n    },\n    {\n      \"codigo_producto\": 1002,\n      \"cantidad\": 5,\n      \"precio_unitario\": 50000\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Actualizar Venta por Código (Recalcula Meta y Comisión)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ventas/:codigo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                ":codigo"
+              ],
+              "variable": [
+                {
+                  "key": "codigo",
+                  "value": "1",
+                  "description": "Código numérico de la venta a modificar"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_vendedor\": \"VEND001\",\n  \"id_meta\": 1,\n  \"items\": [\n    {\n      \"codigo_producto\": 1001,\n      \"cantidad\": 3,\n      \"precio_unitario\": 145000\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Eliminar Venta por Código (Recalcula Meta)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ventas/:codigo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ventas",
+                ":codigo"
+              ],
+              "variable": [
+                {
+                  "key": "codigo",
+                  "value": "1",
+                  "description": "Código numérico de la venta a eliminar"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Liquidación Global Comisiones Art. 22",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/comisiones/art22",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "comisiones",
+                "art22"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Tracking Metas y Comisiones por Vendedor Art. 22",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/comisiones/art22/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "comisiones",
+                "art22",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "VEND001",
+                  "description": "ID del vendedor Art. 22"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "07. Reportes PDF, Programación y Correos",
+      "item": [
+        {
+          "name": "Descargar PDF Puntualidad e Inasistencias",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reportes/puntualidad/pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reportes",
+                "puntualidad",
+                "pdf"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Descargar PDF Comisiones Art. 22 por Producto",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reportes/comisiones-art22/pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reportes",
+                "comisiones-art22",
+                "pdf"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Enviar Reporte Puntualidad por Email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reportes/puntualidad/enviar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reportes",
+                "puntualidad",
+                "enviar"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email_admin\": \"rrhh-admin@ferreteria-jssp.cl\",\n  \"tolerancia\": 5\n}"
+            }
+          }
+        },
+        {
+          "name": "Ver Programación Envío Automático",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reportes/programacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reportes",
+                "programacion"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Actualizar Programación Envío Automático",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reportes/programacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reportes",
+                "programacion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"activo\": true,\n  \"frecuencia\": \"DIARIO\",\n  \"horaEjecucion\": \"18:30\",\n  \"emailAdmin\": \"rrhh-admin@ferreteria-jssp.cl\",\n  \"toleranciaMinutos\": 5\n}"
+            }
+          }
+        },
+        {
+          "name": "Logs de Correos de Respaldo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/correos/logs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "correos",
+                "logs"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reenviar Comprobante por ID de Marca",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/correos/reenviar/:idMarca",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "correos",
+                "reenviar",
+                ":idMarca"
+              ],
+              "variable": [
+                {
+                  "key": "idMarca",
+                  "value": "1",
+                  "description": "ID numérico de la marca"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

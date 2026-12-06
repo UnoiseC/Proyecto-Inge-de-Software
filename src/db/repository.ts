@@ -457,17 +457,30 @@ export class JsspRepository {
 
   async deleteSucursal(idSucursal: number) {
     if (this.mode === 'supabase' && this.supabase) {
-      const { error } = await this.supabase.from('JSSP_SUCURSAL').delete().eq('id_sucursal', idSucursal);
-      if (error) throw new ApiError(400, error.message);
+      const { data, error } = await this.supabase
+        .from('JSSP_SUCURSAL')
+        .delete()
+        .eq('id_sucursal', idSucursal)
+        .select('id_sucursal');
+      if (error) {
+        if (error.code === '23503' || error.message.toLowerCase().includes('foreign key')) {
+          throw new ApiError(
+            409,
+            'No se puede eliminar la sucursal porque tiene vendedores o registros vinculados a ventas.'
+          );
+        }
+        throw new ApiError(400, error.message);
+      }
+      if (!data || data.length === 0) throw new ApiError(404, `Sucursal ${idSucursal} no encontrada.`);
       return { deleted: true, id_sucursal: idSucursal };
     }
     if (this.mode === 'postgres' && this.pgPool) {
       const res = await this.pgPool.query('DELETE FROM public."JSSP_SUCURSAL" WHERE id_sucursal = $1', [idSucursal]);
-      if (res.rowCount === 0) throw new ApiError(404, 'Sucursal no encontrada.');
+      if (res.rowCount === 0) throw new ApiError(404, `Sucursal ${idSucursal} no encontrada.`);
       return { deleted: true, id_sucursal: idSucursal };
     }
     const idx = this.mem.sucursales.findIndex((s) => s.id_sucursal === idSucursal);
-    if (idx === -1) throw new ApiError(404, 'Sucursal no encontrada.');
+    if (idx === -1) throw new ApiError(404, `Sucursal ${idSucursal} no encontrada.`);
     this.mem.sucursales.splice(idx, 1);
     return { deleted: true, id_sucursal: idSucursal };
   }
@@ -651,6 +664,7 @@ export class JsspRepository {
   async updateTrabajador(
     idTrabajador: string,
     patch: Partial<{
+      rut: string;
       nombre_trabajador: string;
       apellido_trabajador: string;
       email_trabajador: string;
@@ -663,51 +677,57 @@ export class JsspRepository {
       es_articulo22: boolean;
     }>
   ): Promise<TrabajadorCompleto> {
+    const idClean = idTrabajador.trim().toUpperCase();
+    await this.getTrabajadorById(idClean);
+
     if (this.mode === 'supabase' && this.supabase) {
       const updBase: Record<string, unknown> = {};
+      if (patch.rut !== undefined) updBase.rut = patch.rut.trim();
       if (patch.nombre_trabajador !== undefined) updBase.nombre_trabajador = patch.nombre_trabajador;
       if (patch.apellido_trabajador !== undefined) updBase.apellido_trabajador = patch.apellido_trabajador;
       if (patch.email_trabajador !== undefined) updBase.email_trabajador = patch.email_trabajador;
       if (patch.sueldo_base_trabajador !== undefined) updBase.sueldo_base_trabajador = patch.sueldo_base_trabajador;
       if (patch.id_sucursal !== undefined) updBase.id_sucursal = patch.id_sucursal;
-      if (patch.rol_sistema !== undefined) updBase.rol_sistema = patch.rol_sistema;
+      if (patch.rol_sistema !== undefined) updBase.rol_sistema = patch.rol_sistema.toUpperCase();
       if (Object.keys(updBase).length > 0) {
-        const { error } = await this.supabase.from('JSSP_TRABAJADOR').update(updBase).eq('id_trabajador', idTrabajador);
+        const { error } = await this.supabase.from('JSSP_TRABAJADOR').update(updBase).eq('id_trabajador', idClean);
         if (error) throw new ApiError(400, error.message);
       }
       if (patch.turno_asignado !== undefined || patch.rol !== undefined) {
         const updPres: Record<string, unknown> = {};
         if (patch.turno_asignado !== undefined) updPres.turno_asignado = patch.turno_asignado;
         if (patch.rol !== undefined) updPres.rol = patch.rol;
-        await this.supabase.from('JSSP_TRABAJADOR_PRESENCIAL').update(updPres).eq('id_trabajador', idTrabajador);
+        await this.supabase.from('JSSP_TRABAJADOR_PRESENCIAL').update(updPres).eq('id_trabajador', idClean);
       }
       if (patch.zona_cobertura !== undefined || patch.es_articulo22 !== undefined) {
         const updVend: Record<string, unknown> = {};
         if (patch.zona_cobertura !== undefined) updVend.zona_cobertura = patch.zona_cobertura;
         if (patch.es_articulo22 !== undefined) updVend.es_articulo22 = patch.es_articulo22;
-        await this.supabase.from('JSSP_VENDEDOR_TERRENO').update(updVend).eq('id_trabajador', idTrabajador);
+        await this.supabase.from('JSSP_VENDEDOR_TERRENO').update(updVend).eq('id_trabajador', idClean);
       }
-      return this.getTrabajadorById(idTrabajador);
+      return this.getTrabajadorById(idClean);
     }
 
     if (this.mode === 'postgres' && this.pgPool) {
       await this.pgPool.query(
         `UPDATE public."JSSP_TRABAJADOR"
-         SET nombre_trabajador = COALESCE($2, nombre_trabajador),
-             apellido_trabajador = COALESCE($3, apellido_trabajador),
-             email_trabajador = COALESCE($4, email_trabajador),
-             sueldo_base_trabajador = COALESCE($5, sueldo_base_trabajador),
-             id_sucursal = COALESCE($6, id_sucursal),
-             rol_sistema = COALESCE($7, rol_sistema)
+         SET rut = COALESCE($2, rut),
+             nombre_trabajador = COALESCE($3, nombre_trabajador),
+             apellido_trabajador = COALESCE($4, apellido_trabajador),
+             email_trabajador = COALESCE($5, email_trabajador),
+             sueldo_base_trabajador = COALESCE($6, sueldo_base_trabajador),
+             id_sucursal = COALESCE($7, id_sucursal),
+             rol_sistema = COALESCE($8, rol_sistema)
          WHERE id_trabajador = $1`,
         [
-          idTrabajador,
+          idClean,
+          patch.rut?.trim() ?? null,
           patch.nombre_trabajador ?? null,
           patch.apellido_trabajador ?? null,
           patch.email_trabajador ?? null,
           patch.sueldo_base_trabajador ?? null,
           patch.id_sucursal ?? null,
-          patch.rol_sistema ?? null,
+          patch.rol_sistema?.toUpperCase() ?? null,
         ]
       );
       if (patch.turno_asignado !== undefined || patch.rol !== undefined) {
@@ -715,7 +735,7 @@ export class JsspRepository {
           `UPDATE public."JSSP_TRABAJADOR_PRESENCIAL"
            SET turno_asignado = COALESCE($2, turno_asignado), rol = COALESCE($3, rol)
            WHERE id_trabajador = $1`,
-          [idTrabajador, patch.turno_asignado ?? null, patch.rol ?? null]
+          [idClean, patch.turno_asignado ?? null, patch.rol ?? null]
         );
       }
       if (patch.zona_cobertura !== undefined || patch.es_articulo22 !== undefined) {
@@ -723,50 +743,65 @@ export class JsspRepository {
           `UPDATE public."JSSP_VENDEDOR_TERRENO"
            SET zona_cobertura = COALESCE($2, zona_cobertura), es_articulo22 = COALESCE($3, es_articulo22)
            WHERE id_trabajador = $1`,
-          [idTrabajador, patch.zona_cobertura ?? null, patch.es_articulo22 ?? null]
+          [idClean, patch.zona_cobertura ?? null, patch.es_articulo22 ?? null]
         );
       }
-      return this.getTrabajadorById(idTrabajador);
+      return this.getTrabajadorById(idClean);
     }
 
-    const t = this.mem.trabajadores.find((w) => w.id_trabajador === idTrabajador);
-    if (!t) throw new ApiError(404, `Trabajador ${idTrabajador} no encontrado.`);
+    const t = this.mem.trabajadores.find((w) => w.id_trabajador === idClean);
+    if (!t) throw new ApiError(404, `Trabajador ${idClean} no encontrado.`);
+    if (patch.rut !== undefined) t.rut = patch.rut.trim();
     if (patch.nombre_trabajador !== undefined) t.nombre_trabajador = patch.nombre_trabajador;
     if (patch.apellido_trabajador !== undefined) t.apellido_trabajador = patch.apellido_trabajador;
     if (patch.email_trabajador !== undefined) t.email_trabajador = patch.email_trabajador;
     if (patch.sueldo_base_trabajador !== undefined) t.sueldo_base_trabajador = Number(patch.sueldo_base_trabajador);
     if (patch.id_sucursal !== undefined) t.id_sucursal = Number(patch.id_sucursal);
-    if (patch.rol_sistema !== undefined) t.rol_sistema = patch.rol_sistema;
-    const p = this.mem.presenciales.find((pr) => pr.id_trabajador === idTrabajador);
+    if (patch.rol_sistema !== undefined) t.rol_sistema = patch.rol_sistema.toUpperCase();
+    const p = this.mem.presenciales.find((pr) => pr.id_trabajador === idClean);
     if (p) {
       if (patch.turno_asignado !== undefined) p.turno_asignado = patch.turno_asignado;
       if (patch.rol !== undefined) p.rol = patch.rol;
     }
-    const v = this.mem.vendedores.find((ve) => ve.id_trabajador === idTrabajador);
+    const v = this.mem.vendedores.find((ve) => ve.id_trabajador === idClean);
     if (v) {
       if (patch.zona_cobertura !== undefined) v.zona_cobertura = patch.zona_cobertura;
       if (patch.es_articulo22 !== undefined) v.es_articulo22 = patch.es_articulo22;
     }
-    return this.getTrabajadorById(idTrabajador);
+    return this.getTrabajadorById(idClean);
   }
 
   async deleteTrabajador(idTrabajador: string) {
+    const idClean = idTrabajador.trim().toUpperCase();
     if (this.mode === 'supabase' && this.supabase) {
-      const { error } = await this.supabase.from('JSSP_TRABAJADOR').delete().eq('id_trabajador', idTrabajador);
-      if (error) throw new ApiError(400, error.message);
-      return { deleted: true, id_trabajador: idTrabajador };
+      const { data, error } = await this.supabase
+        .from('JSSP_TRABAJADOR')
+        .delete()
+        .eq('id_trabajador', idClean)
+        .select('id_trabajador');
+      if (error) {
+        if (error.code === '23503' || error.message.toLowerCase().includes('foreign key')) {
+          throw new ApiError(
+            409,
+            `No se puede eliminar el trabajador ${idClean} porque tiene ventas históricas registradas.`
+          );
+        }
+        throw new ApiError(400, error.message);
+      }
+      if (!data || data.length === 0) throw new ApiError(404, `Trabajador ${idClean} no encontrado.`);
+      return { deleted: true, id_trabajador: idClean };
     }
     if (this.mode === 'postgres' && this.pgPool) {
-      const res = await this.pgPool.query('DELETE FROM public."JSSP_TRABAJADOR" WHERE id_trabajador = $1', [idTrabajador]);
-      if (res.rowCount === 0) throw new ApiError(404, `Trabajador ${idTrabajador} no encontrado.`);
-      return { deleted: true, id_trabajador: idTrabajador };
+      const res = await this.pgPool.query('DELETE FROM public."JSSP_TRABAJADOR" WHERE id_trabajador = $1', [idClean]);
+      if (res.rowCount === 0) throw new ApiError(404, `Trabajador ${idClean} no encontrado.`);
+      return { deleted: true, id_trabajador: idClean };
     }
-    const idx = this.mem.trabajadores.findIndex((t) => t.id_trabajador === idTrabajador);
-    if (idx === -1) throw new ApiError(404, `Trabajador ${idTrabajador} no encontrado.`);
+    const idx = this.mem.trabajadores.findIndex((t) => t.id_trabajador === idClean);
+    if (idx === -1) throw new ApiError(404, `Trabajador ${idClean} no encontrado.`);
     this.mem.trabajadores.splice(idx, 1);
-    this.mem.presenciales = this.mem.presenciales.filter((p) => p.id_trabajador !== idTrabajador);
-    this.mem.vendedores = this.mem.vendedores.filter((v) => v.id_trabajador !== idTrabajador);
-    return { deleted: true, id_trabajador: idTrabajador };
+    this.mem.presenciales = this.mem.presenciales.filter((p) => p.id_trabajador !== idClean);
+    this.mem.vendedores = this.mem.vendedores.filter((v) => v.id_trabajador !== idClean);
+    return { deleted: true, id_trabajador: idClean };
   }
 
   // ==================== ASISTENCIA QR & ACTAS ====================
@@ -1244,17 +1279,30 @@ export class JsspRepository {
 
   async deleteProducto(codigoProducto: number) {
     if (this.mode === 'supabase' && this.supabase) {
-      const { error } = await this.supabase.from('JSSP_PRODUCTO').delete().eq('codigo_producto', codigoProducto);
-      if (error) throw new ApiError(400, error.message);
+      const { data, error } = await this.supabase
+        .from('JSSP_PRODUCTO')
+        .delete()
+        .eq('codigo_producto', codigoProducto)
+        .select('codigo_producto');
+      if (error) {
+        if (error.code === '23503' || error.message.toLowerCase().includes('foreign key')) {
+          throw new ApiError(
+            409,
+            `No se puede eliminar el producto ${codigoProducto} porque tiene ventas registradas.`
+          );
+        }
+        throw new ApiError(400, error.message);
+      }
+      if (!data || data.length === 0) throw new ApiError(404, `Producto ${codigoProducto} no encontrado.`);
       return { deleted: true, codigo_producto: codigoProducto };
     }
     if (this.mode === 'postgres' && this.pgPool) {
       const res = await this.pgPool.query('DELETE FROM public."JSSP_PRODUCTO" WHERE codigo_producto = $1', [codigoProducto]);
-      if (res.rowCount === 0) throw new ApiError(404, 'Producto no encontrado.');
+      if (res.rowCount === 0) throw new ApiError(404, `Producto ${codigoProducto} no encontrado.`);
       return { deleted: true, codigo_producto: codigoProducto };
     }
     const idx = this.mem.productos.findIndex((p) => p.codigo_producto === codigoProducto);
-    if (idx === -1) throw new ApiError(404, 'Producto no encontrado.');
+    if (idx === -1) throw new ApiError(404, `Producto ${codigoProducto} no encontrado.`);
     this.mem.productos.splice(idx, 1);
     return { deleted: true, codigo_producto: codigoProducto };
   }
@@ -1546,10 +1594,283 @@ export class JsspRepository {
 
   async getVentaByCodigo(codigoVenta: number) {
     const snap = await this.getSnapshot();
-    const venta = snap.ventas.find((v) => v.codigo_venta === codigoVenta);
+    const venta = snap.ventas.find((v) => Number(v.codigo_venta) === Number(codigoVenta));
     if (!venta) throw new ApiError(404, `Venta ${codigoVenta} no encontrada.`);
-    const detalles = snap.detallesVenta.filter((d) => d.id_venta === codigoVenta);
+    const detalles = snap.detallesVenta.filter((d) => Number(d.id_venta) === Number(codigoVenta));
     return { ...venta, detalles };
+  }
+
+  private async recalculateMetas(metaIds: number[]): Promise<JsspMetaVenta[]> {
+    const uniqueIds = [...new Set(metaIds.map((id) => Number(id)).filter((id) => !Number.isNaN(id) && id > 0))];
+    const updatedMetas: JsspMetaVenta[] = [];
+    const todayChile = getChileDateParts(new Date()).dateStr;
+
+    for (const idMeta of uniqueIds) {
+      if (this.mode === 'supabase' && this.supabase) {
+        const { data: metaRow } = await this.supabase
+          .from('JSSP_META_VENTA')
+          .select('*')
+          .eq('id_meta', idMeta)
+          .single();
+        if (!metaRow) continue;
+        const { data: metaDets } = await this.supabase
+          .from('JSSP_DETALLE_VENTA')
+          .select('subtotal')
+          .eq('id_meta', idMeta);
+        const sumMeta = (metaDets || []).reduce((s, r) => s + Number(r.subtotal || 0), 0);
+        const estado =
+          sumMeta >= Number(metaRow.monto_objetivo)
+            ? 'CUMPLIDA'
+            : metaRow.fecha_fin && todayChile > metaRow.fecha_fin
+              ? 'NO_CUMPLIDA'
+              : 'EN_PROGRESO';
+        const { data: savedMeta } = await this.supabase
+          .from('JSSP_META_VENTA')
+          .update({ monto_actual: sumMeta, estado })
+          .eq('id_meta', idMeta)
+          .select('*')
+          .single();
+        if (savedMeta) updatedMetas.push(savedMeta as JsspMetaVenta);
+      } else if (this.mode === 'postgres' && this.pgPool) {
+        const mRes = await this.pgPool.query<JsspMetaVenta>(
+          `UPDATE public."JSSP_META_VENTA" m
+           SET monto_actual = COALESCE((SELECT SUM(subtotal) FROM public."JSSP_DETALLE_VENTA" WHERE id_meta = m.id_meta), 0),
+               estado = CASE
+                 WHEN COALESCE((SELECT SUM(subtotal) FROM public."JSSP_DETALLE_VENTA" WHERE id_meta = m.id_meta), 0) >= m.monto_objetivo THEN 'CUMPLIDA'
+                 WHEN m.fecha_fin IS NOT NULL AND CURRENT_DATE > m.fecha_fin THEN 'NO_CUMPLIDA'
+                 ELSE 'EN_PROGRESO'
+               END
+           WHERE m.id_meta = $1 RETURNING *`,
+          [idMeta]
+        );
+        if (mRes.rows[0]) updatedMetas.push(mRes.rows[0]);
+      } else {
+        const meta = this.mem.metas.find((m) => m.id_meta === idMeta);
+        if (!meta) continue;
+        const sumMeta = this.mem.detallesVenta
+          .filter((d) => d.id_meta === meta.id_meta)
+          .reduce((s, d) => s + d.subtotal, 0);
+        meta.monto_actual = sumMeta;
+        meta.estado =
+          sumMeta >= meta.monto_objetivo
+            ? 'CUMPLIDA'
+            : meta.fecha_fin && todayChile > meta.fecha_fin
+              ? 'NO_CUMPLIDA'
+              : 'EN_PROGRESO';
+        updatedMetas.push(meta);
+      }
+    }
+    return updatedMetas;
+  }
+
+  async updateVenta(
+    codigoVenta: number,
+    payload: Partial<{
+      fecha: string;
+      id_vendedor: string;
+      id_meta: number;
+      items: Array<{ codigo_producto: number; cantidad: number; precio_unitario: number }>;
+    }>
+  ) {
+    const existing = await this.getVentaByCodigo(codigoVenta);
+    const snap = await this.getSnapshot();
+
+    const oldMetaIds = existing.detalles.map((d) => Number(d.id_meta));
+    const targetVendedor = (
+      payload.id_vendedor ||
+      existing.detalles[0]?.id_vendedor ||
+      ''
+    )
+      .trim()
+      .toUpperCase();
+    const targetMeta = Number(payload.id_meta ?? existing.detalles[0]?.id_meta);
+
+    if (!targetVendedor || !targetMeta) {
+      throw new ApiError(400, 'Debe especificar id_vendedor e id_meta válidos.');
+    }
+
+    const seller = snap.vendedores.find((v) => v.id_trabajador === targetVendedor);
+    if (!seller) {
+      throw new ApiError(
+        404,
+        `El vendedor ${targetVendedor} no está registrado en JSSP_VENDEDOR_TERRENO.`
+      );
+    }
+    const metaExists = snap.metas.some((m) => Number(m.id_meta) === targetMeta);
+    if (!metaExists) {
+      throw new ApiError(404, `La meta de venta ${targetMeta} no existe.`);
+    }
+
+    const sourceItems =
+      payload.items !== undefined
+        ? payload.items
+        : existing.detalles.map((d) => ({
+            codigo_producto: d.codigo_producto,
+            cantidad: d.cantidad,
+            precio_unitario: d.precio_unitario,
+          }));
+
+    if (!Array.isArray(sourceItems) || sourceItems.length === 0) {
+      throw new ApiError(400, 'La venta debe contener al menos un item.');
+    }
+
+    const validItems = sourceItems
+      .map((i) => ({
+        codigo_producto: Number(i.codigo_producto),
+        cantidad: Number(i.cantidad),
+        precio_unitario: Number(i.precio_unitario),
+      }))
+      .filter((i) => i.cantidad > 0 && i.precio_unitario > 0 && !Number.isNaN(i.codigo_producto));
+
+    if (validItems.length !== sourceItems.length) {
+      throw new ApiError(400, 'Todos los items deben tener código, cantidad y precio_unitario positivos.');
+    }
+
+    let comisionGenerada = 0;
+    for (const item of validItems) {
+      const prod = snap.productos.find((p) => Number(p.codigo_producto) === item.codigo_producto);
+      if (!prod) {
+        throw new ApiError(404, `El producto ${item.codigo_producto} no existe en JSSP_PRODUCTO.`);
+      }
+      const sub = item.cantidad * item.precio_unitario;
+      comisionGenerada += sub * ((prod.porcentaje_comision_producto || 0) / 100);
+    }
+
+    const montoTotal = validItems.reduce((s, i) => s + i.cantidad * i.precio_unitario, 0);
+    const fechaFinal = payload.fecha ? new Date(payload.fecha).toISOString() : existing.fecha;
+
+    if (this.mode === 'supabase' && this.supabase) {
+      const { error: uErr } = await this.supabase
+        .from('JSSP_VENTA')
+        .update({ fecha: fechaFinal, monto_total: montoTotal })
+        .eq('codigo_venta', codigoVenta);
+      if (uErr) throw new ApiError(400, uErr.message);
+
+      const { error: delErr } = await this.supabase
+        .from('JSSP_DETALLE_VENTA')
+        .delete()
+        .eq('id_venta', codigoVenta);
+      if (delErr) throw new ApiError(400, delErr.message);
+
+      const { error: insErr } = await this.supabase.from('JSSP_DETALLE_VENTA').insert(
+        validItems.map((item) => ({
+          id_venta: codigoVenta,
+          id_vendedor: targetVendedor,
+          codigo_producto: item.codigo_producto,
+          id_meta: targetMeta,
+          cantidad: item.cantidad,
+          precio_unitario: item.precio_unitario,
+          subtotal: item.cantidad * item.precio_unitario,
+        }))
+      );
+      if (insErr) throw new ApiError(400, insErr.message);
+    } else if (this.mode === 'postgres' && this.pgPool) {
+      const client = await this.pgPool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query(
+          'UPDATE public."JSSP_VENTA" SET fecha = $2, monto_total = $3 WHERE codigo_venta = $1',
+          [codigoVenta, fechaFinal, montoTotal]
+        );
+        await client.query('DELETE FROM public."JSSP_DETALLE_VENTA" WHERE id_venta = $1', [codigoVenta]);
+        for (const item of validItems) {
+          await client.query(
+            `INSERT INTO public."JSSP_DETALLE_VENTA"
+             (id_venta, id_vendedor, codigo_producto, id_meta, cantidad, precio_unitario, subtotal)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+            [
+              codigoVenta,
+              targetVendedor,
+              item.codigo_producto,
+              targetMeta,
+              item.cantidad,
+              item.precio_unitario,
+              item.cantidad * item.precio_unitario,
+            ]
+          );
+        }
+        await client.query('COMMIT');
+      } catch (err) {
+        await client.query('ROLLBACK');
+        throw err;
+      } finally {
+        client.release();
+      }
+    } else {
+      const ventaMem = this.mem.ventas.find((v) => v.codigo_venta === codigoVenta);
+      if (ventaMem) {
+        ventaMem.fecha = fechaFinal;
+        ventaMem.monto_total = montoTotal;
+      }
+      this.mem.detallesVenta = this.mem.detallesVenta.filter((d) => d.id_venta !== codigoVenta);
+      for (const item of validItems) {
+        this.mem.detallesVenta.push({
+          id_detalle: this.mem.nextDetalleId++,
+          id_venta: codigoVenta,
+          id_vendedor: targetVendedor,
+          codigo_producto: item.codigo_producto,
+          id_meta: targetMeta,
+          cantidad: item.cantidad,
+          precio_unitario: item.precio_unitario,
+          subtotal: item.cantidad * item.precio_unitario,
+        });
+      }
+    }
+
+    const metasActualizadas = await this.recalculateMetas([...oldMetaIds, targetMeta]);
+    const updatedVenta = await this.getVentaByCodigo(codigoVenta);
+    return {
+      ...updatedVenta,
+      comision_generada: Math.round(comisionGenerada),
+      metas_actualizadas: metasActualizadas,
+    };
+  }
+
+  async deleteVenta(codigoVenta: number) {
+    const existing = await this.getVentaByCodigo(codigoVenta);
+    const affectedMetaIds = existing.detalles.map((d) => Number(d.id_meta));
+
+    if (this.mode === 'supabase' && this.supabase) {
+      const { error: detErr } = await this.supabase
+        .from('JSSP_DETALLE_VENTA')
+        .delete()
+        .eq('id_venta', codigoVenta);
+      if (detErr) throw new ApiError(400, detErr.message);
+
+      const { data, error: vErr } = await this.supabase
+        .from('JSSP_VENTA')
+        .delete()
+        .eq('codigo_venta', codigoVenta)
+        .select('codigo_venta');
+      if (vErr) throw new ApiError(400, vErr.message);
+      if (!data || data.length === 0) throw new ApiError(404, `Venta ${codigoVenta} no encontrada.`);
+    } else if (this.mode === 'postgres' && this.pgPool) {
+      const client = await this.pgPool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query('DELETE FROM public."JSSP_DETALLE_VENTA" WHERE id_venta = $1', [codigoVenta]);
+        const res = await client.query('DELETE FROM public."JSSP_VENTA" WHERE codigo_venta = $1', [codigoVenta]);
+        if (res.rowCount === 0) throw new ApiError(404, `Venta ${codigoVenta} no encontrada.`);
+        await client.query('COMMIT');
+      } catch (err) {
+        await client.query('ROLLBACK');
+        throw err;
+      } finally {
+        client.release();
+      }
+    } else {
+      const idx = this.mem.ventas.findIndex((v) => v.codigo_venta === codigoVenta);
+      if (idx === -1) throw new ApiError(404, `Venta ${codigoVenta} no encontrada.`);
+      this.mem.ventas.splice(idx, 1);
+      this.mem.detallesVenta = this.mem.detallesVenta.filter((d) => d.id_venta !== codigoVenta);
+    }
+
+    const metasActualizadas = await this.recalculateMetas(affectedMetaIds);
+    return {
+      deleted: true,
+      codigo_venta: codigoVenta,
+      metas_actualizadas: metasActualizadas,
+    };
   }
 
   async getComisionesArt22(filters?: {

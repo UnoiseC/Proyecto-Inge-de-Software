@@ -74,7 +74,7 @@ export function createApiRouter(
           'GET|POST /api/metas',
           'GET|PUT /api/metas/:id',
           'GET|POST /api/ventas',
-          'GET /api/ventas/:codigo',
+          'GET|PUT|DELETE /api/ventas/:codigo',
           'GET /api/comisiones/art22',
           'GET /api/comisiones/art22/:id',
         ],
@@ -647,9 +647,39 @@ export function createApiRouter(
   router.post(
     '/ventas',
     asyncHandler(async (req: Request, res: Response) => {
+      const idVendedorBody = String(req.body?.id_vendedor || '').trim().toUpperCase();
+      if (
+        env.requireAuth &&
+        req.authUser?.rol_sistema !== 'ADMIN' &&
+        req.authUser?.id_trabajador &&
+        idVendedorBody &&
+        req.authUser.id_trabajador !== idVendedorBody
+      ) {
+        throw new ApiError(403, 'Solo puede registrar ventas bajo su propio identificador de vendedor.', 'FORBIDDEN');
+      }
       const created = await repo.registrarVenta(req.body);
       broadcastSse('jssp_sync', { table: 'JSSP_VENTA', eventType: 'INSERT' });
       res.status(201).json({ ok: true, data: created });
+    })
+  );
+
+  router.put(
+    '/ventas/:codigo',
+    requireRole('ADMIN'),
+    asyncHandler(async (req: Request, res: Response) => {
+      const updated = await repo.updateVenta(Number(req.params.codigo), req.body);
+      broadcastSse('jssp_sync', { table: 'JSSP_VENTA', eventType: 'UPDATE' });
+      res.json({ ok: true, data: updated });
+    })
+  );
+
+  router.delete(
+    '/ventas/:codigo',
+    requireRole('ADMIN'),
+    asyncHandler(async (req: Request, res: Response) => {
+      const deleted = await repo.deleteVenta(Number(req.params.codigo));
+      broadcastSse('jssp_sync', { table: 'JSSP_VENTA', eventType: 'DELETE' });
+      res.json({ ok: true, ...deleted });
     })
   );
 

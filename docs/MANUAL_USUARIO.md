@@ -137,7 +137,7 @@ Antes de operar, verifica el estado de conexión con Supabase:
      "monto_objetivo": 5000000
    }
    ```
-3. **Registrar Venta (`POST /api/ventas`)**:
+3. **CRUD Completo de Ventas (`GET /api/ventas`, `GET /api/ventas/:codigo`, `POST /api/ventas`, `PUT /api/ventas/:codigo`, `DELETE /api/ventas/:codigo`)**:
    ```json
    {
      "id_vendedor": "TRAB001",
@@ -147,7 +147,7 @@ Antes de operar, verifica el estado de conexión con Supabase:
      ]
    }
    ```
-   > Valida existencia de vendedor Art. 22, meta y producto, calcula `subtotal`, actualiza `monto_total` de la venta, devuelve `comision_generada` y recalcula el progreso (`monto_actual` y `estado`) de la meta asociada.
+   > Valida existencia de vendedor Art. 22, meta y producto, calcula `subtotal`, actualiza `monto_total` de la venta, devuelve `comision_generada` y recalcula el progreso (`monto_actual` y `estado`) de la meta asociada tanto al crear como al editar o eliminar una venta.
 4. **Consultar Comisiones y Metas Art. 22 (`GET /api/comisiones/art22?mes=&anio=&id_trabajador=` y `GET /api/comisiones/art22/:id`)**: devuelve sueldo base, total vendido, desglose `detalle_productos` (porcentaje distinto por producto), metas activas y remuneración total estimada.
 
 ---
