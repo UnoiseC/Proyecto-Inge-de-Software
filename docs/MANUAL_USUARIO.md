@@ -1,6 +1,6 @@
 # Manual de Usuario — API REST JSSP Control
 
-Este manual describe cómo operar el sistema de backend **JSSP Control** utilizando **Postman** (u otro cliente HTTP) para administrar sucursales, trabajadores presenciales, vendedores bajo Artículo 22, marcación de asistencia mediante QR, actas mensuales, metas de venta y reportes PDF.
+Este manual describe cómo operar el sistema de backend **JSSP Control** utilizando **Postman** (u otro cliente HTTP) para administrar sucursales, trabajadores presenciales, vendedores bajo Artículo 22, marcación digital/biométrica (`QR`, `HUELLA`, `FACIAL`, `SISTEMA`), actas mensuales con respaldo de correo, metas de venta, comisiones diferenciadas por producto y reportes PDF.
 
 ---
 
@@ -28,7 +28,7 @@ Antes de operar, verifica el estado de conexión con Supabase:
     "chile_time": "26/11/2026 18:45:11"
   }
   ```
-- Si `REQUIRE_AUTH=true` está activado en el servidor, inicia sesión primero con `POST /api/auth/login` enviando `email` y `password` para obtener tu `access_token`, e inclúyelo como cabecera `Authorization: Bearer <token>` (o usa `X-API-Key` para acceso administrativo).
+- Si `REQUIRE_AUTH=true` está activado en el servidor, inicia sesión primero con `POST /api/auth/login` enviando `email` y `password` para obtener tu `access_token`, e inclúyelo como cabecera `Authorization: Bearer <token>` (o usa `X-API-Key` para acceso administrativo). Con `REQUIRE_AUTH=true`, las rutas administrativas (`POST/PUT/DELETE` de catálogo, `/api/actas/admin`, `/api/reportes/*`, `/api/correos/*`) quedan restringidas a `ADMIN`, y un trabajador solo puede consultar o marcar su propia información.
 
 ---
 
@@ -36,6 +36,7 @@ Antes de operar, verifica el estado de conexión con Supabase:
 
 ### 3.1 Crear o consultar sucursales
 - **Listar:** `GET /api/sucursales`
+- **Resumen operativo por sucursal (dotación presencial vs. Art. 22):** `GET /api/sucursales/1/resumen`
 - **Crear:** `POST /api/sucursales`
   ```json
   {
@@ -88,26 +89,29 @@ Antes de operar, verifica el estado de conexión con Supabase:
 - **Payload firmado + DataURL JSON:** `GET /api/asistencia/qr/TRAB001?format=json`
   > Los vendedores registrados exclusivamente bajo Artículo 22 reciben rechazo (`400`) si intentan generar QR o marcar asistencia horaria.
 
-### 4.2 Registrar Entrada y Salida
+### 4.2 Registrar Entrada y Salida (QR, Huella, Facial o Sistema)
 - **Endpoint:** `POST /api/asistencia/marcar`
+- **Métodos aceptados en `metodo_biometrico`:** `QR`, `HUELLA`, `FACIAL`, `SISTEMA`.
 - **Marcar ENTRADA:**
   ```json
   {
     "id_trabajador": "TRAB001",
     "tipo_marca": "ENTRADA",
-    "metodo_biometrico": "QR"
+    "metodo_biometrico": "HUELLA"
   }
   ```
   *(También puede enviarse `"qr_payload"` con el JSON firmado leído desde la credencial QR; el servidor verifica la firma HMAC-SHA256).*
 - **Marcar SALIDA:** enviar `"tipo_marca": "SALIDA"`.
 - **Reglas de negocio validadas automáticamente:**
   - No permite dos `ENTRADA` consecutivas sin `SALIDA` intermedia (`409 Conflict`).
+  - No permite registrar `SALIDA` si no existe una `ENTRADA` previa activa (`409 Conflict`).
+  - Rechaza trabajadores bajo modalidad `ART22` (`400 Bad Request`).
   - Crea o actualiza automáticamente el acta mensual (`JSSP_ACTA_ASISTENCIA_MENSUAL`) y recalcula los días únicos trabajados en hora de Chile (`America/Santiago`).
   - Despacha comprobante por correo electrónico al trabajador y registra el estado en `respaldo_email`.
 
-### 4.3 Revisar puntualidad y firmar actas
-- **Análisis de puntualidad:** `GET /api/asistencia/puntualidad?mes=11&anio=2026&tolerancia=5`
-- **Consolidado administrativo (RPC):** `GET /api/actas/admin?mes=11&anio=2026`
+### 4.3 Revisar puntualidad, inasistencias por fecha y firmar actas
+- **Análisis de puntualidad e inasistencias:** `GET /api/asistencia/puntualidad?mes=11&anio=2026&tolerancia=5` *(devuelve `dias_habiles_evaluados`, `dias_faltados`, `fechas_asistidas` y `fechas_inasistencia` justificadas por fecha)*.
+- **Consolidado administrativo (RPC + detalle de inasistencias):** `GET /api/actas/admin?mes=11&anio=2026`
 - **Firmar acta mensual:** `PATCH /api/actas/ACTA-2026-11-TRAB001/firmar`
   ```json
   { "estado_firma": "FIRMADA" }
@@ -117,7 +121,7 @@ Antes de operar, verifica el estado de conexión con Supabase:
 
 ## 5. Productos, Metas, Ventas y Comisiones Art. 22
 
-1. **Productos (`GET /api/productos`, `POST /api/productos`)**:
+1. **Productos (`GET /api/productos?categoria=&search=`, `GET /api/productos/:codigo`, `POST /api/productos`)**:
    ```json
    {
      "nombre_producto": "Lector Biométrico USB",
@@ -143,8 +147,8 @@ Antes de operar, verifica el estado de conexión con Supabase:
      ]
    }
    ```
-   > Calcula automáticamente `subtotal`, actualiza `monto_total` de la venta y recalcula el progreso (`monto_actual` y `estado`) de la meta asociada.
-4. **Consultar Comisiones Art. 22 (`GET /api/comisiones/art22`)**: devuelve sueldo base, total vendido, comisión calculada por producto y remuneración total estimada.
+   > Valida existencia de vendedor Art. 22, meta y producto, calcula `subtotal`, actualiza `monto_total` de la venta, devuelve `comision_generada` y recalcula el progreso (`monto_actual` y `estado`) de la meta asociada.
+4. **Consultar Comisiones y Metas Art. 22 (`GET /api/comisiones/art22?mes=&anio=&id_trabajador=` y `GET /api/comisiones/art22/:id`)**: devuelve sueldo base, total vendido, desglose `detalle_productos` (porcentaje distinto por producto), metas activas y remuneración total estimada.
 
 ---
 

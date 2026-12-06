@@ -75,19 +75,20 @@ export function buildPostmanCollection(baseUrl: string) {
         ],
       },
       {
-        name: '03. Sucursales (JSSP_SUCURSAL)',
+        name: '03. Sucursales (Ferretería y Bodega)',
         item: [
           reqItem('Listar Sucursales', 'GET', ['api', 'sucursales']),
           reqItem('Obtener Sucursal por ID', 'GET', ['api', 'sucursales', '1']),
-          reqItem('Crear Sucursal', 'POST', ['api', 'sucursales'], {
+          reqItem('Resumen de Personal por Sucursal', 'GET', ['api', 'sucursales', '1', 'resumen']),
+          reqItem('Crear Sucursal (Bodega / Tienda)', 'POST', ['api', 'sucursales'], {
             body: {
-              nombre_sucursal: 'Sucursal Viña del Mar',
-              tipo_sucursal: 'Comercial',
-              dirección_sucursal: 'Av. Libertad 1240, Viña del Mar',
+              nombre_sucursal: 'Bodega Logística Norte',
+              tipo_sucursal: 'Bodega',
+              dirección_sucursal: 'Ruta 5 Sur Km 254, Talca',
             },
           }),
           reqItem('Actualizar Sucursal', 'PUT', ['api', 'sucursales', '1'], {
-            body: { tipo_sucursal: 'Corporativa Central' },
+            body: { tipo_sucursal: 'Ferretería / Tienda' },
           }),
         ],
       },
@@ -98,63 +99,63 @@ export function buildPostmanCollection(baseUrl: string) {
           reqItem('Filtrar Trabajadores Presenciales', 'GET', ['api', 'trabajadores'], {
             query: [{ key: 'modalidad', value: 'PRESENCIAL' }],
           }),
-          reqItem('Crear Trabajador Presencial', 'POST', ['api', 'trabajadores'], {
+          reqItem('Crear Encargado de Bodega / Tienda (Presencial)', 'POST', ['api', 'trabajadores'], {
             body: {
-              id_trabajador: 'TRAB-010',
+              id_trabajador: 'TRAB002',
               rut: '19.876.543-2',
               nombre_trabajador: 'Javiera',
               apellido_trabajador: 'Muñoz',
-              email_trabajador: 'javiera.munoz@empresa-jssp.cl',
-              sueldo_base_trabajador: 980000,
-              id_sucursal: 1,
+              email_trabajador: 'javiera.munoz@ferreteria-jssp.cl',
+              sueldo_base_trabajador: 920000,
+              id_sucursal: 2,
               modalidad: 'PRESENCIAL',
-              rol: 'Analista RRHH',
-              turno_asignado: '09:00 - 18:00',
+              rol: 'Encargado de Bodega',
+              turno_asignado: '08:00 - 17:00',
             },
           }),
           reqItem('Crear Vendedor Terreno Art. 22', 'POST', ['api', 'trabajadores'], {
             body: {
-              id_trabajador: 'VEND-010',
+              id_trabajador: 'VEND002',
               rut: '17.445.882-K',
               nombre_trabajador: 'Rodrigo',
               apellido_trabajador: 'Paredes',
-              email_trabajador: 'rodrigo.paredes@empresa-jssp.cl',
-              sueldo_base_trabajador: 1150000,
-              id_sucursal: 2,
+              email_trabajador: 'rodrigo.paredes@ferreteria-jssp.cl',
+              sueldo_base_trabajador: 1100000,
+              id_sucursal: 1,
               modalidad: 'ART22',
               es_articulo22: true,
-              zona_cobertura: 'Zona Centro-Sur',
+              zona_cobertura: 'Zona Terreno Sur',
             },
           }),
         ],
       },
       {
-        name: '05. Asistencia QR, Puntualidad y Actas Mensuales',
+        name: '05. Asistencia Biométrica/QR, Inasistencias y Actas',
         item: [
-          reqItem('Generar Credencial QR (JSON + DataURL)', 'GET', ['api', 'asistencia', 'qr', 'TRAB-001'], {
+          reqItem('Generar Credencial QR (JSON + DataURL)', 'GET', ['api', 'asistencia', 'qr', 'TRAB001'], {
             query: [{ key: 'format', value: 'json' }],
           }),
-          reqItem('Descargar Credencial QR (PNG Binario)', 'GET', ['api', 'asistencia', 'qr', 'TRAB-001']),
-          reqItem('Registrar Marca QR (ENTRADA)', 'POST', ['api', 'asistencia', 'marcar'], {
+          reqItem('Descargar Credencial QR (PNG Binario)', 'GET', ['api', 'asistencia', 'qr', 'TRAB001']),
+          reqItem('Registrar Marca ENTRADA (HUELLA / FACIAL / QR)', 'POST', ['api', 'asistencia', 'marcar'], {
             body: {
-              id_trabajador: 'TRAB-001',
+              id_trabajador: 'TRAB001',
               tipo_marca: 'ENTRADA',
-              metodo_biometrico: 'QR',
+              metodo_biometrico: 'HUELLA',
             },
           }),
-          reqItem('Registrar Marca QR (SALIDA)', 'POST', ['api', 'asistencia', 'marcar'], {
+          reqItem('Registrar Marca SALIDA (FACIAL / QR)', 'POST', ['api', 'asistencia', 'marcar'], {
             body: {
-              id_trabajador: 'TRAB-001',
+              id_trabajador: 'TRAB001',
               tipo_marca: 'SALIDA',
-              metodo_biometrico: 'QR',
+              metodo_biometrico: 'FACIAL',
             },
           }),
           reqItem('Listar Marcas de Asistencia', 'GET', ['api', 'asistencia', 'marcas']),
-          reqItem('Análisis de Puntualidad', 'GET', ['api', 'asistencia', 'puntualidad'], {
+          reqItem('Reporte Puntualidad + Días Asistidos y Faltados', 'GET', ['api', 'asistencia', 'puntualidad'], {
             query: [{ key: 'tolerancia', value: '5' }],
           }),
-          reqItem('Acta Mensual Consolidada Admin (RPC)', 'GET', ['api', 'actas', 'admin']),
-          reqItem('Firmar Acta Mensual', 'PATCH', ['api', 'actas', 'ACTA-2026-11-TRAB-001', 'firmar'], {
+          reqItem('Acta Mensual Consolidada Admin (RPC + Inasistencias)', 'GET', ['api', 'actas', 'admin']),
+          reqItem('Firmar Acta Mensual', 'PATCH', ['api', 'actas', 'ACTA-2026-12-TRAB001', 'firmar'], {
             body: { estado_firma: 'FIRMADA' },
           }),
         ],
@@ -163,41 +164,43 @@ export function buildPostmanCollection(baseUrl: string) {
         name: '06. Productos, Metas, Ventas y Comisiones Art. 22',
         item: [
           reqItem('Listar Productos', 'GET', ['api', 'productos']),
-          reqItem('Crear Producto', 'POST', ['api', 'productos'], {
+          reqItem('Obtener Producto por Código', 'GET', ['api', 'productos', '1001']),
+          reqItem('Crear Producto con Comisión Propia', 'POST', ['api', 'productos'], {
             body: {
-              nombre_producto: 'Módulo Control Acceso Facial',
-              categoria_producto: 'Hardware',
+              nombre_producto: 'Esmeril Angular 4-1/2 Industrial',
+              categoria_producto: 'Herramientas Eléctricas',
               porcentaje_comision_producto: 7.5,
             },
           }),
           reqItem('Listar Metas de Venta', 'GET', ['api', 'metas']),
           reqItem('Crear Meta de Venta', 'POST', ['api', 'metas'], {
             body: {
-              fecha_inicio: '2026-11-01',
-              fecha_fin: '2026-11-30',
-              monto_objetivo: 15000000,
+              fecha_inicio: '2026-12-01',
+              fecha_fin: '2026-12-31',
+              monto_objetivo: 10000000,
             },
           }),
-          reqItem('Registrar Venta (Trigger subtotal y meta)', 'POST', ['api', 'ventas'], {
+          reqItem('Registrar Venta (Recalcula Meta y Comisión)', 'POST', ['api', 'ventas'], {
             body: {
-              id_vendedor: 'VEND-001',
+              id_vendedor: 'VEND001',
               id_meta: 1,
               items: [
-                { codigo_producto: 101, cantidad: 2, precio_unitario: 1850000 },
-                { codigo_producto: 103, cantidad: 1, precio_unitario: 1450000 },
+                { codigo_producto: 1001, cantidad: 2, precio_unitario: 145000 },
+                { codigo_producto: 1002, cantidad: 5, precio_unitario: 50000 },
               ],
             },
           }),
-          reqItem('Liquidación Comisiones Art. 22', 'GET', ['api', 'comisiones', 'art22']),
+          reqItem('Liquidación Global Comisiones Art. 22', 'GET', ['api', 'comisiones', 'art22']),
+          reqItem('Tracking Metas y Comisiones por Vendedor Art. 22', 'GET', ['api', 'comisiones', 'art22', 'VEND001']),
         ],
       },
       {
         name: '07. Reportes PDF, Programación y Correos',
         item: [
-          reqItem('Descargar PDF Puntualidad', 'GET', ['api', 'reportes', 'puntualidad', 'pdf']),
-          reqItem('Descargar PDF Comisiones Art. 22', 'GET', ['api', 'reportes', 'comisiones-art22', 'pdf']),
+          reqItem('Descargar PDF Puntualidad e Inasistencias', 'GET', ['api', 'reportes', 'puntualidad', 'pdf']),
+          reqItem('Descargar PDF Comisiones Art. 22 por Producto', 'GET', ['api', 'reportes', 'comisiones-art22', 'pdf']),
           reqItem('Enviar Reporte Puntualidad por Email', 'POST', ['api', 'reportes', 'puntualidad', 'enviar'], {
-            body: { email_admin: 'rrhh-admin@empresa-jssp.cl', tolerancia: 5 },
+            body: { email_admin: 'rrhh-admin@ferreteria-jssp.cl', tolerancia: 5 },
           }),
           reqItem('Ver Programación Envío Automático', 'GET', ['api', 'reportes', 'programacion']),
           reqItem('Actualizar Programación Envío Automático', 'PUT', ['api', 'reportes', 'programacion'], {
@@ -205,7 +208,7 @@ export function buildPostmanCollection(baseUrl: string) {
               activo: true,
               frecuencia: 'DIARIO',
               horaEjecucion: '18:30',
-              emailAdmin: 'rrhh-admin@empresa-jssp.cl',
+              emailAdmin: 'rrhh-admin@ferreteria-jssp.cl',
               toleranciaMinutos: 5,
             },
           }),

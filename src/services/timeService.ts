@@ -191,3 +191,65 @@ export function summarizeWorkerPunctuality(
     tasaPuntualidad: total > 0 ? Math.round((puntuales / total) * 100) : 100,
   };
 }
+
+export function extractChileDateStr(value: string): string | null {
+  const trimmed = (value || '').trim();
+  if (!trimmed) return null;
+  const hasTz = /[Zz]|[+-]\d{2}:?\d{2}$/.test(trimmed);
+  if (!hasTz && /^\d{4}-\d{2}-\d{2}/.test(trimmed)) {
+    return trimmed.slice(0, 10);
+  }
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return getChileDateParts(parsed).dateStr;
+}
+
+export function calculateMonthlyAttendanceGaps(
+  anio: number,
+  mes: number,
+  marcas: Array<{ fecha_hora_local: string; tipo_marca: string }>
+) {
+  const pad2 = (n: number) => String(n).padStart(2, '0');
+  const todayChile = getChileDateParts(new Date());
+  const daysInMonth = new Date(anio, mes, 0).getDate();
+
+  let maxDay = daysInMonth;
+  if (anio > todayChile.year || (anio === todayChile.year && mes > todayChile.month)) {
+    maxDay = 0;
+  } else if (anio === todayChile.year && mes === todayChile.month) {
+    maxDay = todayChile.day;
+  }
+
+  const fechasAsistidasSet = new Set<string>();
+  for (const m of marcas || []) {
+    if (m.tipo_marca !== 'ENTRADA') continue;
+    const dStr = extractChileDateStr(m.fecha_hora_local);
+    if (dStr) fechasAsistidasSet.add(dStr);
+  }
+
+  const fechasInasistencia: Array<{ fecha: string; motivo: string }> = [];
+  let diasHabilesEvaluados = 0;
+
+  for (let d = 1; d <= maxDay; d++) {
+    const dateStr = `${anio}-${pad2(mes)}-${pad2(d)}`;
+    const weekday = new Date(`${dateStr}T12:00:00Z`).getUTCDay();
+    if (weekday === 0 || weekday === 6) continue; // Lunes a Viernes
+
+    diasHabilesEvaluados += 1;
+    if (!fechasAsistidasSet.has(dateStr)) {
+      fechasInasistencia.push({
+        fecha: dateStr,
+        motivo: 'Inasistencia sin registro de entrada en jornada laboral',
+      });
+    }
+  }
+
+  const fechasAsistidas = Array.from(fechasAsistidasSet).sort();
+  return {
+    diasHabilesEvaluados,
+    diasAsistidos: fechasAsistidas.length,
+    diasFaltados: fechasInasistencia.length,
+    fechasAsistidas,
+    fechasInasistencia,
+  };
+}

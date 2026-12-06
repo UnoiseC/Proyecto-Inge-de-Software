@@ -103,6 +103,11 @@ export interface ActaMarcaItem {
   respaldo_email: boolean;
 }
 
+export interface InasistenciaFechaItem {
+  fecha: string;
+  motivo: string;
+}
+
 export interface AsistenciaPresencialRow {
   id_trabajador: string;
   rut: string;
@@ -113,6 +118,10 @@ export interface AsistenciaPresencialRow {
   turno_asignado: string;
   id_acta: string;
   total_dias_trabajados: number;
+  dias_habiles_evaluados?: number;
+  dias_faltados?: number;
+  fechas_asistidas?: string[];
+  fechas_inasistencia?: InasistenciaFechaItem[];
   estado_firma: string;
   marcas: ActaMarcaItem[];
 }
@@ -146,6 +155,16 @@ export interface ActaMensualAdminResponse {
   metas_venta: MetaVentaConsolidada[];
 }
 
+export interface ComisionProductoDetalle {
+  codigo_producto: number;
+  nombre_producto: string;
+  categoria_producto: string | null;
+  porcentaje_comision_producto: number;
+  cantidad_vendida: number;
+  total_vendido: number;
+  comision_producto: number;
+}
+
 export interface ComisionArt22Resumen {
   id_trabajador: string;
   rut: string;
@@ -158,6 +177,7 @@ export interface ComisionArt22Resumen {
   total_vendido: number;
   comision_calculada: number;
   remuneracion_total_estimada: number;
+  detalle_productos?: ComisionProductoDetalle[];
 }
 
 export interface EmailLogRow {

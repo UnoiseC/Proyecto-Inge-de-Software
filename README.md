@@ -1,6 +1,6 @@
 # JSSP Control — Backend API REST (Node.js + TypeScript + Supabase/PostgreSQL)
 
-Backend empresarial desarrollado en **Node.js, Express y TypeScript** sobre la base de datos **`estructura.sql`** (PostgreSQL / Supabase), orientado al control de asistencia mediante códigos QR, actas mensuales (Art. 33 del Código del Trabajo), gestión de ventas, metas comerciales y cálculo de comisiones para vendedores bajo **Artículo 22**.
+Backend empresarial desarrollado en **Node.js, Express y TypeScript** sobre la base de datos **`estructura.sql`** (PostgreSQL / Supabase), orientado al control de asistencia digital/biométrica (`QR`, `HUELLA`, `FACIAL`, `SISTEMA`), actas mensuales con días asistidos, faltados y fechas justificadas (Art. 33 del Código del Trabajo), gestión multisucursal, ventas, metas comerciales y cálculo de comisiones diferenciadas por producto para vendedores bajo **Artículo 22**.
 
 ---
 

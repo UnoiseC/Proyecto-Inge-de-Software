@@ -4,10 +4,11 @@ import { createClient, type RealtimeChannel, type SupabaseClient } from '@supaba
 import { env } from '../config/env.ts';
 import { ApiError } from '../middleware/errorHandler.ts';
 import { buildAttendanceEmailHtml, dispatchEmail } from '../services/emailService.ts';
-import { getChileDateParts } from '../services/timeService.ts';
+import { calculateMonthlyAttendanceGaps, getChileDateParts } from '../services/timeService.ts';
 import type {
   ActaMensualAdminResponse,
   ComisionArt22Resumen,
+  ComisionProductoDetalle,
   EmailLogRow,
   JsspActaAsistenciaMensual,
   JsspDetalleVenta,
@@ -40,106 +41,91 @@ function createInitialMemoryStore() {
   const sucursales: JsspSucursal[] = [
     {
       id_sucursal: 1,
-      nombre_sucursal: 'Casa Matriz Providencia',
-      tipo_sucursal: 'Corporativa',
-      dirección_sucursal: 'Av. Providencia 1650, Santiago',
+      nombre_sucursal: 'Ferretería Central',
+      tipo_sucursal: 'Ferretería / Tienda',
+      dirección_sucursal: 'Av. San Miguel 123, Talca',
     },
     {
       id_sucursal: 2,
-      nombre_sucursal: 'Sucursal Las Condes',
-      tipo_sucursal: 'Comercial',
-      dirección_sucursal: 'Av. Apoquindo 4499, Las Condes',
-    },
-    {
-      id_sucursal: 3,
-      nombre_sucursal: 'Centro Logístico Maipú',
-      tipo_sucursal: 'Operaciones',
-      dirección_sucursal: 'Camino a Melipilla 7840, Maipú',
+      nombre_sucursal: 'Bodega Logística Norte',
+      tipo_sucursal: 'Bodega',
+      dirección_sucursal: 'Ruta 5 Sur Km 254, Talca',
     },
   ];
 
   const trabajadores: JsspTrabajador[] = [
-    { id_trabajador: 'TRAB-001', rut: '16.482.910-4', nombre_trabajador: 'Camila', apellido_trabajador: 'Valdivia', email_trabajador: 'camila.valdivia@empresa-jssp.cl', sueldo_base_trabajador: 1150000, id_sucursal: 1, rol_sistema: 'TRABAJADOR' },
-    { id_trabajador: 'TRAB-002', rut: '18.219.344-K', nombre_trabajador: 'Matías', apellido_trabajador: 'Riquelme', email_trabajador: 'matias.riquelme@empresa-jssp.cl', sueldo_base_trabajador: 980000, id_sucursal: 1, rol_sistema: 'TRABAJADOR' },
-    { id_trabajador: 'TRAB-003', rut: '15.904.112-2', nombre_trabajador: 'Fernanda', apellido_trabajador: 'Castillo', email_trabajador: 'fernanda.castillo@empresa-jssp.cl', sueldo_base_trabajador: 1050000, id_sucursal: 2, rol_sistema: 'TRABAJADOR' },
-    { id_trabajador: 'TRAB-004', rut: '19.330.875-1', nombre_trabajador: 'Diego', apellido_trabajador: 'Fuentes', email_trabajador: 'diego.fuentes@empresa-jssp.cl', sueldo_base_trabajador: 890000, id_sucursal: 3, rol_sistema: 'TRABAJADOR' },
-    { id_trabajador: 'TRAB-005', rut: '14.772.601-8', nombre_trabajador: 'Valentina', apellido_trabajador: 'Soto', email_trabajador: 'valentina.soto@empresa-jssp.cl', sueldo_base_trabajador: 920000, id_sucursal: 2, rol_sistema: 'ADMIN' },
-    { id_trabajador: 'VEND-001', rut: '17.615.409-3', nombre_trabajador: 'Sebastián', apellido_trabajador: 'Mancilla', email_trabajador: 'sebpintomanci@gmail.com', sueldo_base_trabajador: 1200000, id_sucursal: 1, rol_sistema: 'TRABAJADOR' },
-    { id_trabajador: 'VEND-002', rut: '16.889.205-6', nombre_trabajador: 'Ignacia', apellido_trabajador: 'Lagos', email_trabajador: 'ignacia.lagos@empresa-jssp.cl', sueldo_base_trabajador: 1100000, id_sucursal: 2, rol_sistema: 'TRABAJADOR' },
-    { id_trabajador: 'VEND-003', rut: '18.041.773-9', nombre_trabajador: 'Tomás', apellido_trabajador: 'Herrera', email_trabajador: 'tomas.herrera@empresa-jssp.cl', sueldo_base_trabajador: 950000, id_sucursal: 3, rol_sistema: 'TRABAJADOR' },
+    { id_trabajador: 'TRAB001', rut: '16.482.910-4', nombre_trabajador: 'Camila', apellido_trabajador: 'Valdivia', email_trabajador: 'camila.valdivia@ferreteria-jssp.cl', sueldo_base_trabajador: 920000, id_sucursal: 1, rol_sistema: 'TRABAJADOR' },
+    { id_trabajador: 'TRAB002', rut: '18.219.344-K', nombre_trabajador: 'Matías', apellido_trabajador: 'Riquelme', email_trabajador: 'matias.riquelme@ferreteria-jssp.cl', sueldo_base_trabajador: 900000, id_sucursal: 1, rol_sistema: 'TRABAJADOR' },
+    { id_trabajador: 'TRAB003', rut: '15.904.112-2', nombre_trabajador: 'Fernanda', apellido_trabajador: 'Castillo', email_trabajador: 'fernanda.castillo@ferreteria-jssp.cl', sueldo_base_trabajador: 1050000, id_sucursal: 1, rol_sistema: 'ADMIN' },
+    { id_trabajador: 'TRAB004', rut: '19.330.875-1', nombre_trabajador: 'Diego', apellido_trabajador: 'Fuentes', email_trabajador: 'diego.fuentes@ferreteria-jssp.cl', sueldo_base_trabajador: 890000, id_sucursal: 2, rol_sistema: 'TRABAJADOR' },
+    { id_trabajador: 'TRAB005', rut: '14.772.601-8', nombre_trabajador: 'Valentina', apellido_trabajador: 'Soto', email_trabajador: 'valentina.soto@ferreteria-jssp.cl', sueldo_base_trabajador: 890000, id_sucursal: 2, rol_sistema: 'TRABAJADOR' },
+    { id_trabajador: 'VEND001', rut: '17.615.409-3', nombre_trabajador: 'Sebastián', apellido_trabajador: 'Mancilla', email_trabajador: 'sebpintomanci@gmail.com', sueldo_base_trabajador: 1100000, id_sucursal: 1, rol_sistema: 'TRABAJADOR' },
   ];
 
   const presenciales: JsspTrabajadorPresencial[] = [
-    { id_trabajador: 'TRAB-001', rol: 'Analista de Operaciones', turno_asignado: '09:00 - 18:00' },
-    { id_trabajador: 'TRAB-002', rol: 'Soporte Técnico TI', turno_asignado: '09:00 - 18:00' },
-    { id_trabajador: 'TRAB-003', rol: 'Ejecutiva Sucursal', turno_asignado: '08:30 - 17:30' },
-    { id_trabajador: 'TRAB-004', rol: 'Coordinador Bodega', turno_asignado: '08:00 - 17:00' },
-    { id_trabajador: 'TRAB-005', rol: 'Asistente Administrativa', turno_asignado: '09:00 - 18:00' },
+    { id_trabajador: 'TRAB001', rol: 'Vendedor de Tienda', turno_asignado: '09:00 - 18:00' },
+    { id_trabajador: 'TRAB002', rol: 'Vendedor de Tienda', turno_asignado: '09:00 - 18:00' },
+    { id_trabajador: 'TRAB003', rol: 'Administrativo', turno_asignado: '08:30 - 17:30' },
+    { id_trabajador: 'TRAB004', rol: 'Encargado de Bodega', turno_asignado: '08:00 - 17:00' },
+    { id_trabajador: 'TRAB005', rol: 'Encargado de Bodega', turno_asignado: '08:00 - 17:00' },
   ];
 
   const vendedores: JsspVendedorTerreno[] = [
-    { id_trabajador: 'VEND-001', es_articulo22: true, zona_cobertura: 'Zona Oriente Corporativa' },
-    { id_trabajador: 'VEND-002', es_articulo22: true, zona_cobertura: 'Zona Centro-Norte' },
-    { id_trabajador: 'VEND-003', es_articulo22: true, zona_cobertura: 'Zona Industrial Sur' },
+    { id_trabajador: 'VEND001', es_articulo22: true, zona_cobertura: 'Zona Terreno Maule' },
   ];
 
   const actas: JsspActaAsistenciaMensual[] = presenciales.map((p) => ({
     id_acta: `ACTA-${anio}-${pad2(mes)}-${p.id_trabajador}`,
     mes,
     año: anio,
-    total_dias_trabajados: p.id_trabajador === 'TRAB-005' ? 1 : 2,
-    estado_firma: p.id_trabajador === 'TRAB-003' ? 'FIRMADA' : 'PENDIENTE',
+    total_dias_trabajados: p.id_trabajador === 'TRAB005' ? 1 : 2,
+    estado_firma: p.id_trabajador === 'TRAB003' ? 'FIRMADA' : 'PENDIENTE',
     id_trabajador: p.id_trabajador,
     fecha_generacion: new Date().toISOString(),
   }));
 
   const marcas: JsspMarcaAsistencia[] = [
-    { id_marca: 1, id_trabajador_presencial: 'TRAB-001', fecha_hora: `${ym}-${d1}T08:56:12-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB-001` },
-    { id_marca: 2, id_trabajador_presencial: 'TRAB-001', fecha_hora: `${ym}-${d1}T18:04:40-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB-001` },
-    { id_marca: 3, id_trabajador_presencial: 'TRAB-001', fecha_hora: `${ym}-${d2}T09:02:18-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB-001` },
-    { id_marca: 4, id_trabajador_presencial: 'TRAB-001', fecha_hora: `${ym}-${d2}T18:01:05-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB-001` },
-    { id_marca: 5, id_trabajador_presencial: 'TRAB-002', fecha_hora: `${ym}-${d1}T09:14:22-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB-002` },
-    { id_marca: 6, id_trabajador_presencial: 'TRAB-002', fecha_hora: `${ym}-${d1}T18:10:00-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB-002` },
-    { id_marca: 7, id_trabajador_presencial: 'TRAB-002', fecha_hora: `${ym}-${d2}T09:19:45-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB-002` },
-    { id_marca: 8, id_trabajador_presencial: 'TRAB-003', fecha_hora: `${ym}-${d1}T08:25:10-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB-003` },
-    { id_marca: 9, id_trabajador_presencial: 'TRAB-003', fecha_hora: `${ym}-${d1}T17:32:51-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB-003` },
-    { id_marca: 10, id_trabajador_presencial: 'TRAB-003', fecha_hora: `${ym}-${d2}T08:28:04-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB-003` },
-    { id_marca: 11, id_trabajador_presencial: 'TRAB-003', fecha_hora: `${ym}-${d2}T17:30:12-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB-003` },
-    { id_marca: 12, id_trabajador_presencial: 'TRAB-004', fecha_hora: `${ym}-${d1}T07:55:00-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'HUELLA', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB-004` },
-    { id_marca: 13, id_trabajador_presencial: 'TRAB-004', fecha_hora: `${ym}-${d1}T17:05:19-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'HUELLA', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB-004` },
-    { id_marca: 14, id_trabajador_presencial: 'TRAB-004', fecha_hora: `${ym}-${d2}T08:11:37-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB-004` },
-    { id_marca: 15, id_trabajador_presencial: 'TRAB-004', fecha_hora: `${ym}-${d2}T17:02:10-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB-004` },
-    { id_marca: 16, id_trabajador_presencial: 'TRAB-005', fecha_hora: `${ym}-${d2}T08:59:14-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB-005` },
-    { id_marca: 17, id_trabajador_presencial: 'TRAB-005', fecha_hora: `${ym}-${d2}T18:00:44-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB-005` },
+    { id_marca: 1, id_trabajador_presencial: 'TRAB001', fecha_hora: `${ym}-${d1}T08:56:12-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'HUELLA', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB001` },
+    { id_marca: 2, id_trabajador_presencial: 'TRAB001', fecha_hora: `${ym}-${d1}T18:04:40-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'HUELLA', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB001` },
+    { id_marca: 3, id_trabajador_presencial: 'TRAB001', fecha_hora: `${ym}-${d2}T09:02:18-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'FACIAL', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB001` },
+    { id_marca: 4, id_trabajador_presencial: 'TRAB001', fecha_hora: `${ym}-${d2}T18:01:05-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'FACIAL', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB001` },
+    { id_marca: 5, id_trabajador_presencial: 'TRAB002', fecha_hora: `${ym}-${d1}T09:14:22-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB002` },
+    { id_marca: 6, id_trabajador_presencial: 'TRAB002', fecha_hora: `${ym}-${d1}T18:10:00-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB002` },
+    { id_marca: 7, id_trabajador_presencial: 'TRAB002', fecha_hora: `${ym}-${d2}T09:19:45-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB002` },
+    { id_marca: 8, id_trabajador_presencial: 'TRAB003', fecha_hora: `${ym}-${d1}T08:25:10-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'SISTEMA', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB003` },
+    { id_marca: 9, id_trabajador_presencial: 'TRAB003', fecha_hora: `${ym}-${d1}T17:32:51-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'SISTEMA', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB003` },
+    { id_marca: 10, id_trabajador_presencial: 'TRAB003', fecha_hora: `${ym}-${d2}T08:28:04-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'SISTEMA', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB003` },
+    { id_marca: 11, id_trabajador_presencial: 'TRAB003', fecha_hora: `${ym}-${d2}T17:30:12-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'SISTEMA', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB003` },
+    { id_marca: 12, id_trabajador_presencial: 'TRAB004', fecha_hora: `${ym}-${d1}T07:55:00-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'HUELLA', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB004` },
+    { id_marca: 13, id_trabajador_presencial: 'TRAB004', fecha_hora: `${ym}-${d1}T17:05:19-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'HUELLA', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB004` },
+    { id_marca: 14, id_trabajador_presencial: 'TRAB004', fecha_hora: `${ym}-${d2}T08:11:37-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'HUELLA', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB004` },
+    { id_marca: 15, id_trabajador_presencial: 'TRAB004', fecha_hora: `${ym}-${d2}T17:02:10-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'HUELLA', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB004` },
+    { id_marca: 16, id_trabajador_presencial: 'TRAB005', fecha_hora: `${ym}-${d2}T08:02:14-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'FACIAL', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB005` },
+    { id_marca: 17, id_trabajador_presencial: 'TRAB005', fecha_hora: `${ym}-${d2}T17:00:44-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'FACIAL', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB005` },
   ];
 
   const productos: JsspProducto[] = [
-    { codigo_producto: 101, nombre_producto: 'Plan Enterprise Control Biométrico (Anual)', categoria_producto: 'Software SaaS', porcentaje_comision_producto: 8.5 },
-    { codigo_producto: 102, nombre_producto: 'Tótem Lector QR Industrial Pro', categoria_producto: 'Hardware', porcentaje_comision_producto: 5.0 },
-    { codigo_producto: 103, nombre_producto: 'Licencia Módulo Nómina & Art. 22', categoria_producto: 'Software SaaS', porcentaje_comision_producto: 10.0 },
-    { codigo_producto: 104, nombre_producto: 'Servicio Implementación Multi-Sucursal', categoria_producto: 'Servicios', porcentaje_comision_producto: 6.5 },
+    { codigo_producto: 1001, nombre_producto: 'Taladro Percutor Inalámbrico 20V', categoria_producto: 'Herramientas Eléctricas', porcentaje_comision_producto: 6.5 },
+    { codigo_producto: 1002, nombre_producto: 'Cemento Especial Sacos 25kg (Pallet)', categoria_producto: 'Construcción', porcentaje_comision_producto: 2.5 },
+    { codigo_producto: 1003, nombre_producto: 'Compresor de Aire 50L Industrial', categoria_producto: 'Maquinaria', porcentaje_comision_producto: 8.0 },
+    { codigo_producto: 1004, nombre_producto: 'Pintura Esmalte Sintético Galón', categoria_producto: 'Pinturas y Terminaciones', porcentaje_comision_producto: 4.5 },
+    { codigo_producto: 1005, nombre_producto: 'Kit Llaves Combinadas Cromo Vanadio', categoria_producto: 'Herramientas Manuales', porcentaje_comision_producto: 5.5 },
   ];
 
   const metas: JsspMetaVenta[] = [
-    { id_meta: 1, fecha_inicio: `${ym}-01`, fecha_fin: `${ym}-${pad2(lastDay)}`, monto_objetivo: 18000000, monto_actual: 13450000, estado: 'EN_PROGRESO' },
-    { id_meta: 2, fecha_inicio: `${ym}-01`, fecha_fin: `${ym}-15`, monto_objetivo: 6500000, monto_actual: 7200000, estado: 'CUMPLIDA' },
+    { id_meta: 1, fecha_inicio: `${ym}-01`, fecha_fin: `${ym}-${pad2(lastDay)}`, monto_objetivo: 10000000, monto_actual: 4650000, estado: 'EN_PROGRESO' },
   ];
 
   const ventas: JsspVenta[] = [
-    { codigo_venta: 1001, fecha: `${ym}-04T11:20:00-03:00`, monto_total: 5200000 },
-    { codigo_venta: 1002, fecha: `${ym}-08T15:45:00-03:00`, monto_total: 4150000 },
-    { codigo_venta: 1003, fecha: `${ym}-12T10:15:00-03:00`, monto_total: 4100000 },
-    { codigo_venta: 1004, fecha: `${ym}-14T16:30:00-03:00`, monto_total: 7200000 },
+    { codigo_venta: 101, fecha: `${ym}-04T11:20:00-03:00`, monto_total: 2450000 },
+    { codigo_venta: 102, fecha: `${ym}-08T15:45:00-03:00`, monto_total: 2200000 },
   ];
 
   const detallesVenta: JsspDetalleVenta[] = [
-    { id_detalle: 1, id_venta: 1001, id_vendedor: 'VEND-001', codigo_producto: 101, id_meta: 1, cantidad: 2, precio_unitario: 1850000, subtotal: 3700000 },
-    { id_detalle: 2, id_venta: 1001, id_vendedor: 'VEND-001', codigo_producto: 102, id_meta: 1, cantidad: 2, precio_unitario: 750000, subtotal: 1500000 },
-    { id_detalle: 3, id_venta: 1002, id_vendedor: 'VEND-002', codigo_producto: 103, id_meta: 1, cantidad: 2, precio_unitario: 1450000, subtotal: 2900000 },
-    { id_detalle: 4, id_venta: 1002, id_vendedor: 'VEND-002', codigo_producto: 104, id_meta: 1, cantidad: 1, precio_unitario: 1250000, subtotal: 1250000 },
-    { id_detalle: 5, id_venta: 1003, id_vendedor: 'VEND-003', codigo_producto: 101, id_meta: 1, cantidad: 2, precio_unitario: 1650000, subtotal: 3300000 },
-    { id_detalle: 6, id_venta: 1003, id_vendedor: 'VEND-003', codigo_producto: 102, id_meta: 1, cantidad: 1, precio_unitario: 800000, subtotal: 800000 },
-    { id_detalle: 7, id_venta: 1004, id_vendedor: 'VEND-001', codigo_producto: 103, id_meta: 2, cantidad: 4, precio_unitario: 1800000, subtotal: 7200000 },
+    { id_detalle: 1, id_venta: 101, id_vendedor: 'VEND001', codigo_producto: 1001, id_meta: 1, cantidad: 10, precio_unitario: 145000, subtotal: 1450000 },
+    { id_detalle: 2, id_venta: 101, id_vendedor: 'VEND001', codigo_producto: 1002, id_meta: 1, cantidad: 20, precio_unitario: 50000, subtotal: 1000000 },
+    { id_detalle: 3, id_venta: 102, id_vendedor: 'VEND001', codigo_producto: 1003, id_meta: 1, cantidad: 5, precio_unitario: 360000, subtotal: 1800000 },
+    { id_detalle: 4, id_venta: 102, id_vendedor: 'VEND001', codigo_producto: 1004, id_meta: 1, cantidad: 10, precio_unitario: 40000, subtotal: 400000 },
   ];
 
   return {
@@ -158,15 +144,15 @@ function createInitialMemoryStore() {
       activo: true,
       frecuencia: 'DIARIO',
       horaEjecucion: '18:30',
-      emailAdmin: 'rrhh-admin@empresa-jssp.cl',
+      emailAdmin: 'rrhh-admin@ferreteria-jssp.cl',
       toleranciaMinutos: 5,
     } as ScheduleConfig,
-    nextSucursalId: 4,
+    nextSucursalId: 3,
     nextMarcaId: 18,
-    nextMetaId: 3,
-    nextProductoId: 105,
-    nextVentaId: 1005,
-    nextDetalleId: 8,
+    nextMetaId: 2,
+    nextProductoId: 1006,
+    nextVentaId: 103,
+    nextDetalleId: 5,
   };
 }
 
@@ -792,21 +778,45 @@ export class JsspRepository {
     const idTrabajador = params.id_trabajador.trim().toUpperCase();
     const tipoMarca = params.tipo_marca;
     const metodo = (params.metodo_biometrico || 'QR').trim().toUpperCase();
+    const metodosPermitidos = ['QR', 'HUELLA', 'FACIAL', 'SISTEMA'];
 
     if (tipoMarca !== 'ENTRADA' && tipoMarca !== 'SALIDA') {
       throw new ApiError(400, 'tipo_marca debe ser ENTRADA o SALIDA.');
     }
+    if (!metodosPermitidos.includes(metodo)) {
+      throw new ApiError(
+        400,
+        `metodo_biometrico inválido (${metodo}). Valores permitidos: ${metodosPermitidos.join(', ')}.`
+      );
+    }
 
     const snap = await this.getSnapshot();
     const trab = snap.trabajadores.find((t) => t.id_trabajador === idTrabajador);
+    if (!trab) {
+      throw new ApiError(404, `El trabajador ${idTrabajador} no existe.`);
+    }
     const isArt22 = snap.vendedores.some((v) => v.id_trabajador === idTrabajador && v.es_articulo22);
     const isPresencial = snap.presenciales.some((p) => p.id_trabajador === idTrabajador);
 
     if (!isPresencial && isArt22) {
       throw new ApiError(
         400,
-        `El trabajador ${idTrabajador} está contratado bajo Artículo 22 del Código del Trabajo (exento de marcación horaria presencial).`
+        `El trabajador ${idTrabajador} está contratado bajo Artículo 22 del Código del Trabajo (horario libre, exento de marcación horaria presencial).`
       );
+    }
+    if (!isPresencial) {
+      throw new ApiError(404, `El trabajador ${idTrabajador} no está registrado como trabajador presencial.`);
+    }
+
+    const lastMark = [...snap.marcas]
+      .filter((m) => m.id_trabajador_presencial === idTrabajador)
+      .sort((a, b) => new Date(b.fecha_hora).getTime() - new Date(a.fecha_hora).getTime())[0];
+
+    if (tipoMarca === 'ENTRADA' && lastMark?.tipo_marca === 'ENTRADA') {
+      throw new ApiError(409, 'Ya existe una ENTRADA activa sin SALIDA previa.');
+    }
+    if (tipoMarca === 'SALIDA' && (!lastMark || lastMark.tipo_marca === 'SALIDA')) {
+      throw new ApiError(409, 'No existe una ENTRADA activa previa para registrar SALIDA.');
     }
 
     let rpcResult: {
@@ -823,7 +833,15 @@ export class JsspRepository {
         p_tipo_marca: tipoMarca,
         p_metodo_biometrico: metodo,
       });
-      if (error) throw new ApiError(error.message.includes('ENTRADA activa') ? 409 : 400, error.message);
+      if (error) {
+        const status =
+          error.message.includes('ENTRADA activa') || error.message.includes('SALIDA previa')
+            ? 409
+            : error.message.includes('no está registrado como trabajador presencial')
+              ? 404
+              : 400;
+        throw new ApiError(status, error.message);
+      }
       rpcResult = data as typeof rpcResult;
     } else if (this.mode === 'postgres' && this.pgPool) {
       const res = await this.pgPool.query<{ result: typeof rpcResult }>(
@@ -832,20 +850,6 @@ export class JsspRepository {
       );
       rpcResult = res.rows[0].result;
     } else {
-      if (!isPresencial) {
-        throw new ApiError(404, `El trabajador ${idTrabajador} no está registrado como trabajador presencial.`);
-      }
-      const lastMark = [...this.mem.marcas]
-        .filter((m) => m.id_trabajador_presencial === idTrabajador)
-        .sort((a, b) => new Date(b.fecha_hora).getTime() - new Date(a.fecha_hora).getTime())[0];
-
-      if (tipoMarca === 'ENTRADA' && lastMark?.tipo_marca === 'ENTRADA') {
-        throw new ApiError(409, 'Ya existe una ENTRADA activa sin SALIDA previa.');
-      }
-      if (tipoMarca === 'SALIDA' && (!lastMark || lastMark.tipo_marca === 'SALIDA')) {
-        throw new ApiError(409, 'No existe una ENTRADA activa previa para registrar SALIDA.');
-      }
-
       const now = new Date();
       const chile = getChileDateParts(now);
       const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -895,7 +899,7 @@ export class JsspRepository {
     }
 
     let emailStatus: EmailLogRow | undefined;
-    if (trab?.email_trabajador) {
+    if (trab.email_trabajador) {
       const suc = snap.sucursales.find((s) => Number(s.id_sucursal) === Number(trab.id_sucursal));
       const chileClock = getChileDateParts(new Date(rpcResult.fecha_hora));
       const nombreCompleto = `${trab.nombre_trabajador} ${trab.apellido_trabajador}`;
@@ -912,7 +916,7 @@ export class JsspRepository {
 
       const delivery = await dispatchEmail({
         to: trab.email_trabajador,
-        subject: `Comprobante de Marcación QR (${tipoMarca}) — ${chileClock.displayStr}`,
+        subject: `Comprobante de Marcación ${metodo} (${tipoMarca}) — ${chileClock.displayStr}`,
         html,
       });
 
@@ -938,7 +942,7 @@ export class JsspRepository {
       this.recordEmailLog(emailStatus);
     }
 
-    return { ...rpcResult, email_status: emailStatus };
+    return { ...rpcResult, metodo_biometrico: metodo, email_status: emailStatus };
   }
 
   async markEmailBackupSent(idMarca: number): Promise<void> {
@@ -960,6 +964,26 @@ export class JsspRepository {
     if (m) m.respaldo_email = true;
   }
 
+  private enrichActaWithAttendanceGaps(
+    raw: ActaMensualAdminResponse,
+    mes: number,
+    anio: number
+  ): ActaMensualAdminResponse {
+    return {
+      ...raw,
+      asistencia_presencial: (raw.asistencia_presencial || []).map((row) => {
+        const gaps = calculateMonthlyAttendanceGaps(anio, mes, row.marcas || []);
+        return {
+          ...row,
+          dias_habiles_evaluados: gaps.diasHabilesEvaluados,
+          dias_faltados: gaps.diasFaltados,
+          fechas_asistidas: gaps.fechasAsistidas,
+          fechas_inasistencia: gaps.fechasInasistencia,
+        };
+      }),
+    };
+  }
+
   async getActaMensualAdmin(mes: number, anio: number): Promise<ActaMensualAdminResponse> {
     if (this.mode === 'supabase' && this.supabase) {
       const { data, error } = await this.supabase.rpc('jssp_obtener_acta_mensual_admin', {
@@ -967,7 +991,7 @@ export class JsspRepository {
         p_anio: anio,
       });
       if (error) throw new ApiError(502, error.message);
-      return data as ActaMensualAdminResponse;
+      return this.enrichActaWithAttendanceGaps(data as ActaMensualAdminResponse, mes, anio);
     }
 
     if (this.mode === 'postgres' && this.pgPool) {
@@ -975,7 +999,7 @@ export class JsspRepository {
         'SELECT public.jssp_obtener_acta_mensual_admin($1, $2) AS result',
         [mes, anio]
       );
-      return res.rows[0].result;
+      return this.enrichActaWithAttendanceGaps(res.rows[0].result, mes, anio);
     }
 
     const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -1090,12 +1114,16 @@ export class JsspRepository {
         };
       });
 
-    return {
-      periodo: { mes, anio },
-      fecha_emision: getChileDateParts(new Date()).localTimestamp,
-      asistencia_presencial,
-      metas_venta,
-    };
+    return this.enrichActaWithAttendanceGaps(
+      {
+        periodo: { mes, anio },
+        fecha_emision: getChileDateParts(new Date()).localTimestamp,
+        asistencia_presencial,
+        metas_venta,
+      },
+      mes,
+      anio
+    );
   }
 
   async signActa(idActa: string, estadoFirma = 'FIRMADA'): Promise<JsspActaAsistenciaMensual> {
@@ -1343,6 +1371,29 @@ export class JsspRepository {
       throw new ApiError(400, 'Los items deben tener cantidad y precio_unitario positivos.');
     }
 
+    const snap = await this.getSnapshot();
+    const seller = snap.vendedores.find((v) => v.id_trabajador === idVendedor);
+    if (!seller) {
+      throw new ApiError(
+        404,
+        `El vendedor ${idVendedor} no está registrado en JSSP_VENDEDOR_TERRENO.`
+      );
+    }
+    const targetMeta = snap.metas.find((m) => Number(m.id_meta) === idMeta);
+    if (!targetMeta) {
+      throw new ApiError(404, `La meta de venta ${idMeta} no existe.`);
+    }
+
+    let comisionGenerada = 0;
+    for (const item of validItems) {
+      const prod = snap.productos.find((p) => Number(p.codigo_producto) === item.codigo_producto);
+      if (!prod) {
+        throw new ApiError(404, `El producto ${item.codigo_producto} no existe en JSSP_PRODUCTO.`);
+      }
+      const sub = item.cantidad * item.precio_unitario;
+      comisionGenerada += sub * ((prod.porcentaje_comision_producto || 0) / 100);
+    }
+
     const montoTotal = validItems.reduce((s, i) => s + i.cantidad * i.precio_unitario, 0);
 
     if (this.mode === 'supabase' && this.supabase) {
@@ -1371,6 +1422,7 @@ export class JsspRepository {
         .select('*')
         .eq('id_meta', idMeta)
         .single();
+      let updatedMeta = metaRow;
       if (metaRow) {
         const { data: metaDets } = await this.supabase
           .from('JSSP_DETALLE_VENTA')
@@ -1383,12 +1435,20 @@ export class JsspRepository {
             : metaRow.fecha_fin && getChileDateParts().dateStr > metaRow.fecha_fin
               ? 'NO_CUMPLIDA'
               : 'EN_PROGRESO';
-        await this.supabase
+        const { data: savedMeta } = await this.supabase
           .from('JSSP_META_VENTA')
           .update({ monto_actual: sumMeta, estado })
-          .eq('id_meta', idMeta);
+          .eq('id_meta', idMeta)
+          .select('*')
+          .single();
+        updatedMeta = savedMeta || { ...metaRow, monto_actual: sumMeta, estado };
       }
-      return { codigo_venta: venta.codigo_venta, monto_total: montoTotal };
+      return {
+        codigo_venta: venta.codigo_venta,
+        monto_total: montoTotal,
+        comision_generada: Math.round(comisionGenerada),
+        meta_actualizada: updatedMeta,
+      };
     }
 
     if (this.mode === 'postgres' && this.pgPool) {
@@ -1416,7 +1476,7 @@ export class JsspRepository {
             ]
           );
         }
-        await client.query(
+        const mRes = await client.query<JsspMetaVenta>(
           `UPDATE public."JSSP_META_VENTA" m
            SET monto_actual = COALESCE((SELECT SUM(subtotal) FROM public."JSSP_DETALLE_VENTA" WHERE id_meta = m.id_meta), 0),
                estado = CASE
@@ -1424,11 +1484,16 @@ export class JsspRepository {
                  WHEN m.fecha_fin IS NOT NULL AND CURRENT_DATE > m.fecha_fin THEN 'NO_CUMPLIDA'
                  ELSE 'EN_PROGRESO'
                END
-           WHERE m.id_meta = $1`,
+           WHERE m.id_meta = $1 RETURNING *`,
           [idMeta]
         );
         await client.query('COMMIT');
-        return { codigo_venta: codigoVenta, monto_total: montoTotal };
+        return {
+          codigo_venta: codigoVenta,
+          monto_total: montoTotal,
+          comision_generada: Math.round(comisionGenerada),
+          meta_actualizada: mRes.rows[0] || null,
+        };
       } catch (err) {
         await client.query('ROLLBACK');
         throw err;
@@ -1436,9 +1501,6 @@ export class JsspRepository {
         client.release();
       }
     }
-
-    const seller = this.mem.vendedores.find((v) => v.id_trabajador === idVendedor);
-    if (!seller) throw new ApiError(404, `Vendedor ${idVendedor} no encontrado en JSSP_VENDEDOR_TERRENO.`);
 
     const codigoVenta = this.mem.nextVentaId++;
     this.mem.ventas.push({
@@ -1475,7 +1537,12 @@ export class JsspRepository {
             : 'EN_PROGRESO';
     }
 
-    return { codigo_venta: codigoVenta, monto_total: montoTotal };
+    return {
+      codigo_venta: codigoVenta,
+      monto_total: montoTotal,
+      comision_generada: Math.round(comisionGenerada),
+      meta_actualizada: meta || null,
+    };
   }
 
   async getVentaByCodigo(codigoVenta: number) {
@@ -1486,21 +1553,73 @@ export class JsspRepository {
     return { ...venta, detalles };
   }
 
-  async getComisionesArt22(): Promise<ComisionArt22Resumen[]> {
+  async getComisionesArt22(filters?: {
+    idTrabajador?: string;
+    mes?: number;
+    anio?: number;
+  }): Promise<ComisionArt22Resumen[]> {
     const snap = await this.getSnapshot();
-    return snap.vendedores.map((v) => {
+    const ventasById = new Map(snap.ventas.map((vt) => [vt.codigo_venta, vt]));
+    const allowedVentaIds =
+      filters?.mes && filters?.anio
+        ? new Set(
+            snap.ventas
+              .filter((vt) => {
+                const p = getChileDateParts(new Date(vt.fecha));
+                return p.month === filters.mes && p.year === filters.anio;
+              })
+              .map((vt) => vt.codigo_venta)
+          )
+        : null;
+
+    let vendedores = snap.vendedores;
+    if (filters?.idTrabajador) {
+      const id = filters.idTrabajador.trim().toUpperCase();
+      vendedores = vendedores.filter((v) => v.id_trabajador === id);
+    }
+
+    return vendedores.map((v) => {
       const t = snap.trabajadores.find((w) => w.id_trabajador === v.id_trabajador);
-      const detalles = snap.detallesVenta.filter((d) => d.id_vendedor === v.id_trabajador);
+      const detalles = snap.detallesVenta.filter((d) => {
+        if (d.id_vendedor !== v.id_trabajador) return false;
+        if (allowedVentaIds && !allowedVentaIds.has(d.id_venta)) return false;
+        return ventasById.has(d.id_venta) || !allowedVentaIds;
+      });
       const ventasSet = new Set(detalles.map((d) => d.id_venta));
       let totalVendido = 0;
       let comision = 0;
 
+      const prodMap = new Map<number, ComisionProductoDetalle>();
+
       for (const dv of detalles) {
         const prod = snap.productos.find((p) => p.codigo_producto === dv.codigo_producto);
         const pct = prod?.porcentaje_comision_producto || 0;
+        const comLine = dv.subtotal * (pct / 100);
         totalVendido += dv.subtotal;
-        comision += dv.subtotal * (pct / 100);
+        comision += comLine;
+
+        const existing = prodMap.get(dv.codigo_producto);
+        if (existing) {
+          existing.cantidad_vendida += Number(dv.cantidad || 0);
+          existing.total_vendido += dv.subtotal;
+          existing.comision_producto += comLine;
+        } else {
+          prodMap.set(dv.codigo_producto, {
+            codigo_producto: dv.codigo_producto,
+            nombre_producto: prod?.nombre_producto || `Producto ${dv.codigo_producto}`,
+            categoria_producto: prod?.categoria_producto || null,
+            porcentaje_comision_producto: pct,
+            cantidad_vendida: Number(dv.cantidad || 0),
+            total_vendido: dv.subtotal,
+            comision_producto: comLine,
+          });
+        }
       }
+
+      const detalle_productos = Array.from(prodMap.values()).map((dp) => ({
+        ...dp,
+        comision_producto: Math.round(dp.comision_producto),
+      }));
 
       const sueldoBase = Number(t?.sueldo_base_trabajador || 0);
       const comisionRedondeada = Math.round(comision);
@@ -1517,6 +1636,7 @@ export class JsspRepository {
         total_vendido: totalVendido,
         comision_calculada: comisionRedondeada,
         remuneracion_total_estimada: sueldoBase + comisionRedondeada,
+        detalle_productos,
       };
     });
   }

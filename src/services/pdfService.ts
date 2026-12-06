@@ -3,6 +3,7 @@ import autoTableModule from 'jspdf-autotable';
 import type { ActaMensualAdminResponse, ComisionArt22Resumen } from '../types/database.ts';
 import {
   MESES_ES,
+  calculateMonthlyAttendanceGaps,
   evaluateMarkPunctuality,
   extractChileClock,
   formatCLP,
@@ -50,7 +51,7 @@ export function buildPunctualityPdfBuffer(
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
-  doc.text('Reporte Automático de Puntualidad y Asistencia', 14, 15);
+  doc.text('Reporte Mensual de Asistencia, Inasistencias y Puntualidad', 14, 15);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.setTextColor(203, 213, 225);
@@ -66,23 +67,46 @@ export function buildPunctualityPdfBuffer(
   let totalAtrasos = 0;
   let minutosAtrasoGlobal = 0;
   let totalMarcas = 0;
+  let totalFaltas = 0;
+
+  const absenceRows: string[][] = [];
 
   const summaryBody = rows.map((row) => {
     const s = summarizeWorkerPunctuality(row, tolerancia);
+    const gaps = calculateMonthlyAttendanceGaps(
+      acta.periodo.anio,
+      acta.periodo.mes,
+      row.marcas || []
+    );
+    const diasFaltados = row.dias_faltados ?? gaps.diasFaltados;
+    const fechasInasistencia = row.fechas_inasistencia ?? gaps.fechasInasistencia;
+
     totalEntradas += s.entradasTotales;
     totalPuntuales += s.entradasPuntuales;
     totalAtrasos += s.entradasConAtraso;
     minutosAtrasoGlobal += s.minutosAtrasoTotal;
     totalMarcas += (row.marcas || []).length;
+    totalFaltas += diasFaltados;
+
+    for (const ina of fechasInasistencia) {
+      absenceRows.push([
+        row.id_trabajador,
+        row.nombre_completo,
+        row.nombre_sucursal || '—',
+        ina.fecha,
+        ina.motivo,
+      ]);
+    }
+
     return [
-      row.rut,
+      row.id_trabajador,
       row.nombre_completo,
       row.nombre_sucursal || '—',
       row.turno_asignado || '—',
       String(row.total_dias_trabajados),
+      String(diasFaltados),
       `${s.entradasPuntuales}/${s.entradasTotales}`,
       String(s.entradasConAtraso),
-      `${s.minutosAtrasoTotal} min`,
       `${s.tasaPuntualidad}%`,
       row.estado_firma,
     ];
@@ -96,10 +120,10 @@ export function buildPunctualityPdfBuffer(
   doc.rect(14, 40, 182, 20, 'FD');
 
   const kpis = [
-    { label: 'Trabajadores Presenciales', val: String(rows.length) },
-    { label: 'Tasa Puntualidad Global', val: `${tasaGlobal}%` },
-    { label: 'Atrasos Registrados', val: `${totalAtrasos} (${minutosAtrasoGlobal} min)` },
-    { label: 'Total Marcas QR/Biom.', val: String(totalMarcas) },
+    { label: 'Presenciales', val: String(rows.length) },
+    { label: 'Puntualidad Global', val: `${tasaGlobal}%` },
+    { label: 'Atrasos / Demora', val: `${totalAtrasos} (${minutosAtrasoGlobal}m)` },
+    { label: 'Inasistencias / Marcas', val: `${totalFaltas} faltas / ${totalMarcas}` },
   ];
   kpis.forEach((kpi, idx) => {
     const x = 18 + idx * 45;
@@ -108,28 +132,28 @@ export function buildPunctualityPdfBuffer(
     doc.setTextColor(100, 116, 139);
     doc.text(kpi.label, x, 47);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(11);
+    doc.setFontSize(10.5);
     doc.setTextColor(15, 23, 42);
     doc.text(kpi.val, x, 54);
   });
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
-  doc.text('1. Consolidado de Puntualidad por Trabajador (Actas Mensuales)', 14, 70);
+  doc.text('1. Consolidado Mensual de Asistencia, Faltas y Puntualidad', 14, 70);
 
   autoTable(doc, {
     startY: 74,
-    head: [['RUT', 'Trabajador', 'Sucursal', 'Turno', 'Días', 'Punt.', 'Atrasos', 'Demora', '% Punt.', 'Acta']],
+    head: [['ID', 'Trabajador', 'Sucursal', 'Turno', 'Asist.', 'Faltas', 'Punt.', 'Atrasos', '% Punt.', 'Acta']],
     body: summaryBody.length > 0 ? summaryBody : [['—', 'Sin registros en este período', '', '', '', '', '', '', '', '']],
-    styles: { fontSize: 7.5, cellPadding: 2.2, textColor: [30, 41, 59] },
+    styles: { fontSize: 7.2, cellPadding: 2.1, textColor: [30, 41, 59] },
     headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold' },
     alternateRowStyles: { fillColor: [248, 250, 252] },
   });
 
-  const finalY = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 120;
+  const finalY1 = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 120;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
-  doc.text('2. Registro Cronológico de Marcaciones e Incidencias', 14, finalY + 10);
+  doc.text('2. Registro Cronológico de Marcaciones Biométricas / Digitales', 14, finalY1 + 10);
 
   const detailBody: string[][] = [];
   for (const row of rows) {
@@ -154,12 +178,29 @@ export function buildPunctualityPdfBuffer(
   }
 
   autoTable(doc, {
-    startY: finalY + 14,
+    startY: finalY1 + 14,
     head: [['Fecha', 'Hora', 'Trabajador', 'Tipo', 'Método', 'Evaluación Turno', 'Email']],
     body: detailBody.length > 0 ? detailBody : [['—', '—', 'Sin marcaciones', '—', '—', '—', '—']],
-    styles: { fontSize: 7.5, cellPadding: 2, textColor: [30, 41, 59] },
+    styles: { fontSize: 7.2, cellPadding: 2, textColor: [30, 41, 59] },
     headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: 'bold' },
     alternateRowStyles: { fillColor: [248, 250, 252] },
+  });
+
+  const finalY2 = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 170;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.text('3. Detalle de Días Faltados e Inasistencias por Fecha (RF-2)', 14, finalY2 + 10);
+
+  autoTable(doc, {
+    startY: finalY2 + 14,
+    head: [['ID Trabajador', 'Nombre Completo', 'Sucursal', 'Fecha Inasistencia', 'Justificación / Estado']],
+    body:
+      absenceRows.length > 0
+        ? absenceRows.slice(0, 120)
+        : [['—', 'Sin inasistencias registradas en días hábiles del período', '—', '—', 'Asistencia completa']],
+    styles: { fontSize: 7.2, cellPadding: 2, textColor: [30, 41, 59] },
+    headStyles: { fillColor: [127, 29, 29], textColor: [255, 255, 255], fontStyle: 'bold' },
+    alternateRowStyles: { fillColor: [254, 242, 242] },
   });
 
   const fileName = `Reporte_Puntualidad_JSSP_${acta.periodo.anio}_${String(acta.periodo.mes).padStart(2, '0')}.pdf`;
@@ -187,7 +228,7 @@ export function buildArt22CommissionsPdfBuffer(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.setTextColor(203, 213, 225);
-  doc.text(`Emitido (America/Santiago): ${emision.displayStr}`, 14, 23);
+  doc.text(`Sueldo Base Fijo + Comisión Diferenciada por Producto  |  Emitido: ${emision.displayStr}`, 14, 23);
 
   const body = comisiones.map((c) => [
     c.rut,
@@ -206,6 +247,34 @@ export function buildArt22CommissionsPdfBuffer(
     body: body.length > 0 ? body : [['—', 'Sin vendedores Artículo 22', '', '', '', '', '', '']],
     styles: { fontSize: 7.5, cellPadding: 2.3 },
     headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255] },
+  });
+
+  const finalY = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 100;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(15, 23, 42);
+  doc.text('Detalle de Comisiones por Producto Vendido', 14, finalY + 10);
+
+  const prodRows: string[][] = [];
+  for (const c of comisiones) {
+    for (const p of c.detalle_productos || []) {
+      prodRows.push([
+        c.nombre_completo,
+        `${p.codigo_producto} - ${p.nombre_producto}`,
+        `${p.porcentaje_comision_producto}%`,
+        String(p.cantidad_vendida),
+        formatCLP(p.total_vendido),
+        formatCLP(p.comision_producto),
+      ]);
+    }
+  }
+
+  autoTable(doc, {
+    startY: finalY + 14,
+    head: [['Vendedor', 'Producto', '% Com.', 'Unidades', 'Total Vendido', 'Comisión']],
+    body: prodRows.length > 0 ? prodRows : [['—', 'Sin ventas detalladas', '—', '—', '—', '—']],
+    styles: { fontSize: 7.5, cellPadding: 2.2 },
+    headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255] },
   });
 
   const fileName = `Comisiones_Art22_JSSP_${emision.dateStr}.pdf`;
