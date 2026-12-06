@@ -1,6 +1,6 @@
 # Manual de Usuario — API REST JSSP Control
 
-Este manual describe cómo operar el sistema de backend **JSSP Control** utilizando **Postman** (u otro cliente HTTP) para administrar sucursales, trabajadores presenciales, vendedores bajo Artículo 22, marcación digital/biométrica (`QR`, `HUELLA`, `FACIAL`, `SISTEMA`), actas mensuales con respaldo de correo, metas de venta, comisiones diferenciadas por producto y reportes PDF.
+Este manual describe cómo operar el sistema de backend **JSSP Control** utilizando **Postman** (u otro cliente HTTP) para administrar sucursales, trabajadores presenciales, vendedores bajo Artículo 22, marcación por **código QR**, actas mensuales con respaldo de correo, metas de venta, comisiones diferenciadas por producto y reportes PDF.
 
 ---
 
@@ -89,15 +89,15 @@ Antes de operar, verifica el estado de conexión con Supabase:
 - **Payload firmado + DataURL JSON:** `GET /api/asistencia/qr/TRAB001?format=json`
   > Los vendedores registrados exclusivamente bajo Artículo 22 reciben rechazo (`400`) si intentan generar QR o marcar asistencia horaria.
 
-### 4.2 Registrar Entrada y Salida (QR, Huella, Facial o Sistema)
+### 4.2 Registrar Entrada y Salida por Código QR
 - **Endpoint:** `POST /api/asistencia/marcar`
-- **Métodos aceptados en `metodo_biometrico`:** `QR`, `HUELLA`, `FACIAL`, `SISTEMA`.
+- **Método habilitado:** `QR` *(si se omite `metodo_biometrico`, toma `QR` por defecto; otros valores devuelven `400`)*.
 - **Marcar ENTRADA:**
   ```json
   {
     "id_trabajador": "TRAB001",
     "tipo_marca": "ENTRADA",
-    "metodo_biometrico": "HUELLA"
+    "metodo_biometrico": "QR"
   }
   ```
   *(También puede enviarse `"qr_payload"` con el JSON firmado leído desde la credencial QR; el servidor verifica la firma HMAC-SHA256).*

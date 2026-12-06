@@ -59,7 +59,7 @@ export function createApiRouter(
         trabajadores: ['GET|POST /api/trabajadores', 'GET|PUT|DELETE /api/trabajadores/:id'],
         asistencia: [
           'GET /api/asistencia/qr/:id',
-          'POST /api/asistencia/marcar (QR | HUELLA | FACIAL | SISTEMA)',
+          'POST /api/asistencia/marcar (QR)',
           'GET /api/asistencia/marcas',
           'GET /api/asistencia/puntualidad (incluye días asistidos, faltados y fechas)',
         ],

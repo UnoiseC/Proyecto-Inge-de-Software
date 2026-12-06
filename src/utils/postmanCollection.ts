@@ -90,6 +90,7 @@ export function buildPostmanCollection(baseUrl: string) {
           reqItem('Actualizar Sucursal', 'PUT', ['api', 'sucursales', '1'], {
             body: { tipo_sucursal: 'Ferretería / Tienda' },
           }),
+          reqItem('Eliminar Sucursal', 'DELETE', ['api', 'sucursales', '2']),
         ],
       },
       {
@@ -99,6 +100,7 @@ export function buildPostmanCollection(baseUrl: string) {
           reqItem('Filtrar Trabajadores Presenciales', 'GET', ['api', 'trabajadores'], {
             query: [{ key: 'modalidad', value: 'PRESENCIAL' }],
           }),
+          reqItem('Obtener Trabajador por ID', 'GET', ['api', 'trabajadores', 'TRAB001']),
           reqItem('Crear Encargado de Bodega / Tienda (Presencial)', 'POST', ['api', 'trabajadores'], {
             body: {
               id_trabajador: 'TRAB002',
@@ -127,27 +129,34 @@ export function buildPostmanCollection(baseUrl: string) {
               zona_cobertura: 'Zona Terreno Sur',
             },
           }),
+          reqItem('Actualizar Trabajador', 'PUT', ['api', 'trabajadores', 'TRAB002'], {
+            body: {
+              sueldo_base_trabajador: 980000,
+              turno_asignado: '08:30 - 17:30',
+            },
+          }),
+          reqItem('Eliminar Trabajador', 'DELETE', ['api', 'trabajadores', 'TRAB002']),
         ],
       },
       {
-        name: '05. Asistencia Biométrica/QR, Inasistencias y Actas',
+        name: '05. Asistencia QR, Inasistencias y Actas',
         item: [
           reqItem('Generar Credencial QR (JSON + DataURL)', 'GET', ['api', 'asistencia', 'qr', 'TRAB001'], {
             query: [{ key: 'format', value: 'json' }],
           }),
           reqItem('Descargar Credencial QR (PNG Binario)', 'GET', ['api', 'asistencia', 'qr', 'TRAB001']),
-          reqItem('Registrar Marca ENTRADA (HUELLA / FACIAL / QR)', 'POST', ['api', 'asistencia', 'marcar'], {
+          reqItem('Registrar Marca ENTRADA (QR)', 'POST', ['api', 'asistencia', 'marcar'], {
             body: {
               id_trabajador: 'TRAB001',
               tipo_marca: 'ENTRADA',
-              metodo_biometrico: 'HUELLA',
+              metodo_biometrico: 'QR',
             },
           }),
-          reqItem('Registrar Marca SALIDA (FACIAL / QR)', 'POST', ['api', 'asistencia', 'marcar'], {
+          reqItem('Registrar Marca SALIDA (QR)', 'POST', ['api', 'asistencia', 'marcar'], {
             body: {
               id_trabajador: 'TRAB001',
               tipo_marca: 'SALIDA',
-              metodo_biometrico: 'FACIAL',
+              metodo_biometrico: 'QR',
             },
           }),
           reqItem('Listar Marcas de Asistencia', 'GET', ['api', 'asistencia', 'marcas']),
@@ -172,7 +181,14 @@ export function buildPostmanCollection(baseUrl: string) {
               porcentaje_comision_producto: 7.5,
             },
           }),
+          reqItem('Actualizar Producto', 'PUT', ['api', 'productos', '1001'], {
+            body: {
+              porcentaje_comision_producto: 6.0,
+            },
+          }),
+          reqItem('Eliminar Producto', 'DELETE', ['api', 'productos', '1001']),
           reqItem('Listar Metas de Venta', 'GET', ['api', 'metas']),
+          reqItem('Obtener Meta de Venta por ID', 'GET', ['api', 'metas', '1']),
           reqItem('Crear Meta de Venta', 'POST', ['api', 'metas'], {
             body: {
               fecha_inicio: '2026-12-01',
@@ -180,6 +196,14 @@ export function buildPostmanCollection(baseUrl: string) {
               monto_objetivo: 10000000,
             },
           }),
+          reqItem('Actualizar Meta de Venta', 'PUT', ['api', 'metas', '1'], {
+            body: {
+              monto_objetivo: 12000000,
+              estado: 'ACTIVA',
+            },
+          }),
+          reqItem('Listar Ventas Registradas', 'GET', ['api', 'ventas']),
+          reqItem('Obtener Venta por Código', 'GET', ['api', 'ventas', '1']),
           reqItem('Registrar Venta (Recalcula Meta y Comisión)', 'POST', ['api', 'ventas'], {
             body: {
               id_vendedor: 'VEND001',

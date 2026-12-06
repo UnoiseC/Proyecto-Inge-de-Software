@@ -85,23 +85,23 @@ function createInitialMemoryStore() {
   }));
 
   const marcas: JsspMarcaAsistencia[] = [
-    { id_marca: 1, id_trabajador_presencial: 'TRAB001', fecha_hora: `${ym}-${d1}T08:56:12-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'HUELLA', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB001` },
-    { id_marca: 2, id_trabajador_presencial: 'TRAB001', fecha_hora: `${ym}-${d1}T18:04:40-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'HUELLA', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB001` },
-    { id_marca: 3, id_trabajador_presencial: 'TRAB001', fecha_hora: `${ym}-${d2}T09:02:18-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'FACIAL', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB001` },
-    { id_marca: 4, id_trabajador_presencial: 'TRAB001', fecha_hora: `${ym}-${d2}T18:01:05-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'FACIAL', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB001` },
+    { id_marca: 1, id_trabajador_presencial: 'TRAB001', fecha_hora: `${ym}-${d1}T08:56:12-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB001` },
+    { id_marca: 2, id_trabajador_presencial: 'TRAB001', fecha_hora: `${ym}-${d1}T18:04:40-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB001` },
+    { id_marca: 3, id_trabajador_presencial: 'TRAB001', fecha_hora: `${ym}-${d2}T09:02:18-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB001` },
+    { id_marca: 4, id_trabajador_presencial: 'TRAB001', fecha_hora: `${ym}-${d2}T18:01:05-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB001` },
     { id_marca: 5, id_trabajador_presencial: 'TRAB002', fecha_hora: `${ym}-${d1}T09:14:22-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB002` },
     { id_marca: 6, id_trabajador_presencial: 'TRAB002', fecha_hora: `${ym}-${d1}T18:10:00-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB002` },
     { id_marca: 7, id_trabajador_presencial: 'TRAB002', fecha_hora: `${ym}-${d2}T09:19:45-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB002` },
-    { id_marca: 8, id_trabajador_presencial: 'TRAB003', fecha_hora: `${ym}-${d1}T08:25:10-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'SISTEMA', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB003` },
-    { id_marca: 9, id_trabajador_presencial: 'TRAB003', fecha_hora: `${ym}-${d1}T17:32:51-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'SISTEMA', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB003` },
-    { id_marca: 10, id_trabajador_presencial: 'TRAB003', fecha_hora: `${ym}-${d2}T08:28:04-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'SISTEMA', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB003` },
-    { id_marca: 11, id_trabajador_presencial: 'TRAB003', fecha_hora: `${ym}-${d2}T17:30:12-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'SISTEMA', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB003` },
-    { id_marca: 12, id_trabajador_presencial: 'TRAB004', fecha_hora: `${ym}-${d1}T07:55:00-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'HUELLA', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB004` },
-    { id_marca: 13, id_trabajador_presencial: 'TRAB004', fecha_hora: `${ym}-${d1}T17:05:19-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'HUELLA', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB004` },
-    { id_marca: 14, id_trabajador_presencial: 'TRAB004', fecha_hora: `${ym}-${d2}T08:11:37-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'HUELLA', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB004` },
-    { id_marca: 15, id_trabajador_presencial: 'TRAB004', fecha_hora: `${ym}-${d2}T17:02:10-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'HUELLA', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB004` },
-    { id_marca: 16, id_trabajador_presencial: 'TRAB005', fecha_hora: `${ym}-${d2}T08:02:14-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'FACIAL', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB005` },
-    { id_marca: 17, id_trabajador_presencial: 'TRAB005', fecha_hora: `${ym}-${d2}T17:00:44-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'FACIAL', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB005` },
+    { id_marca: 8, id_trabajador_presencial: 'TRAB003', fecha_hora: `${ym}-${d1}T08:25:10-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB003` },
+    { id_marca: 9, id_trabajador_presencial: 'TRAB003', fecha_hora: `${ym}-${d1}T17:32:51-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB003` },
+    { id_marca: 10, id_trabajador_presencial: 'TRAB003', fecha_hora: `${ym}-${d2}T08:28:04-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB003` },
+    { id_marca: 11, id_trabajador_presencial: 'TRAB003', fecha_hora: `${ym}-${d2}T17:30:12-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB003` },
+    { id_marca: 12, id_trabajador_presencial: 'TRAB004', fecha_hora: `${ym}-${d1}T07:55:00-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB004` },
+    { id_marca: 13, id_trabajador_presencial: 'TRAB004', fecha_hora: `${ym}-${d1}T17:05:19-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB004` },
+    { id_marca: 14, id_trabajador_presencial: 'TRAB004', fecha_hora: `${ym}-${d2}T08:11:37-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB004` },
+    { id_marca: 15, id_trabajador_presencial: 'TRAB004', fecha_hora: `${ym}-${d2}T17:02:10-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB004` },
+    { id_marca: 16, id_trabajador_presencial: 'TRAB005', fecha_hora: `${ym}-${d2}T08:02:14-03:00`, tipo_marca: 'ENTRADA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB005` },
+    { id_marca: 17, id_trabajador_presencial: 'TRAB005', fecha_hora: `${ym}-${d2}T17:00:44-03:00`, tipo_marca: 'SALIDA', metodo_biometrico: 'QR', respaldo_email: true, id_acta: `ACTA-${anio}-${pad2(mes)}-TRAB005` },
   ];
 
   const productos: JsspProducto[] = [
@@ -778,15 +778,14 @@ export class JsspRepository {
     const idTrabajador = params.id_trabajador.trim().toUpperCase();
     const tipoMarca = params.tipo_marca;
     const metodo = (params.metodo_biometrico || 'QR').trim().toUpperCase();
-    const metodosPermitidos = ['QR', 'HUELLA', 'FACIAL', 'SISTEMA'];
 
     if (tipoMarca !== 'ENTRADA' && tipoMarca !== 'SALIDA') {
       throw new ApiError(400, 'tipo_marca debe ser ENTRADA o SALIDA.');
     }
-    if (!metodosPermitidos.includes(metodo)) {
+    if (metodo !== 'QR') {
       throw new ApiError(
         400,
-        `metodo_biometrico inválido (${metodo}). Valores permitidos: ${metodosPermitidos.join(', ')}.`
+        `Método de marcación inválido (${metodo}). El método oficial habilitado es QR.`
       );
     }
 
